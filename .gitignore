@@ -1,0 +1,17 @@
+# Rust & Python build/env artifacts
+/target/
+/.venv/
+**/__pycache__/
+*.py[cod]
+
+# Secrets (NEVER commit API keys)
+gemini_api_key.txt
+gemini-api-key.txt
+eval/gemini_api_key.txt
+*.key
+.env
+
+# Local scratch notes & logs
+note.txt
+*.wav
+/assets/

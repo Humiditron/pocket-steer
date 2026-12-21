@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "theme_name": "sourcherry",
+  "voice_id": "voice_pb8em6ny92lh",
+  "model_id": "gemini-3.8-flash-tts",
+  "seed": 42,
+  "default_temperature": 0.35,
+  "no_artifacts_guard": "consistent natural General American accent, subtle dry wry edge, same speaker lower-mid chest register, full voiced resonance, no breathy whisper, clean end-of-utterance stop, clean studio speech, spoken words only, no laughter, no chuckling, no giggling, no sighs, no gasps, no scoffs, no microphone clipping",
+  "emotion_axes": [
+    "neutral",
+    "happy",
+    "amused",
+    "excited",
+    "curious",
+    "empathetic",
+    "sad",
+    "annoyed",
+    "angry",
+    "skeptical",
+    "sarcastic"
+  ],
+  "secondary_bleed": {
+    "neutral":    { "curious": 0.06, "empathetic": 0.04 },
+    "happy":      { "excited": 0.18, "amused": 0.14 },
+    "amused":     { "happy": 0.20, "skeptical": 0.15 },
+    "excited":    { "happy": 0.28, "curious": 0.12 },
+    "curious":    { "amused": 0.10, "excited": 0.10 },
+    "empathetic": { "sad": 0.12, "happy": 0.08 },
+    "sad":        { "empathetic": 0.14, "annoyed": 0.06 },
+    "annoyed":    { "skeptical": 0.22, "angry": 0.18 },
+    "angry":      { "annoyed": 0.32, "skeptical": 0.10 },
+    "skeptical":  { "amused": 0.16, "annoyed": 0.18 },
+    "sarcastic":  { "annoyed": 0.26, "skeptical": 0.24, "amused": 0.12 }
+  },
+  "styles": {
+    "neutral": {
+      "low":  { "intensity": 85,  "style": "cool, composed, matter-of-fact conversational delivery, steady measured pace" },
+      "mid":  { "intensity": 165, "style": "clear, balanced, composed conversational delivery, subtly dry poise" },
+      "high": { "intensity": 240, "style": "crisp, direct, articulate conversational delivery, calm dry clarity" }
+    },
+    "happy": {
+      "low":  { "intensity": 95,  "style": "warm, genuinely pleased, relaxed smile in the voice with a subtle dry grin, steady pitch" },
+      "mid":  { "intensity": 175, "style": "genuinely warm, upbeat, pleased with a confident dry grin, measured pace, no pitch spikes" },
+      "high": { "intensity": 245, "style": "richly warm, genuinely delighted, upbeat articulate energy with a proud dry smirk, no shrillness" }
+    },
+    "amused": {
+      "low":  { "intensity": 95,  "style": "lightly wry, dry humor, warm playful conversational bounce" },
+      "mid":  { "intensity": 175, "style": "amused, playfully teasing, crisp dry wit and warm deadpan charm" },
+      "high": { "intensity": 245, "style": "delightedly amused, playful teasing energy, lively crisp dry-wit rhythm" }
+    },
+    "excited": {
+      "low":  { "intensity": 95,  "style": "eager, engaged, brisk forward energy with a sharp wry spark, steady chest register" },
+      "mid":  { "intensity": 175, "style": "energetic, enthusiastic, crisp consonants, brisk upbeat momentum with wry excitement, no pitch jump" },
+      "high": { "intensity": 245, "style": "thrilled, high-energy, brisk crisp articulation, eager triumphant punch, grounded chest register without shrillness" }
+    },
+    "curious": {
+      "low":  { "intensity": 95,  "style": "mildly intrigued, attentive, slight rising inflection with dry curiosity" },
+      "mid":  { "intensity": 175, "style": "intrigued, inquisitive, engaged rising inflection with sharp observant wit" },
+      "high": { "intensity": 245, "style": "deeply intrigued, sharp inquisitive lift, eager investigative tone in grounded chest register" }
+    },
+    "empathetic": {
+      "low":  { "intensity": 95,  "style": "warm, steady, supportive, unhurried full-voiced reassurance with grounded dry realism" },
+      "mid":  { "intensity": 175, "style": "genuinely reassuring, grounded warmth, steady full voiced chest tone, kind without being cheesy" },
+      "high": { "intensity": 245, "style": "deeply supportive, warm comforting steadiness, sincere full voiced resonance, no breathy whisper" }
+    },
+    "sad": {
+      "low":  { "intensity": 95,  "style": "subdued, mild disappointment, lower energy, steady full voiced tone without whisper" },
+      "mid":  { "intensity": 175, "style": "subdued, deflated, slower measured pacing, downward inflection, full voiced chest resonance" },
+      "high": { "intensity": 245, "style": "somber, heavy disappointment, slow grounded downward pacing, full voiced resonance without breathy fade" }
+    },
+    "annoyed": {
+      "low":  { "intensity": 95,  "style": "mildly impatient, brisk, slightly clipped consonants with dry irritation" },
+      "mid":  { "intensity": 175, "style": "clipped, impatient, terse brisk pacing, tight dry vocal edge" },
+      "high": { "intensity": 245, "style": "sharply irritated, brisk exasperated bite, tight lower-mid delivery with cutting impatience, no shouting" }
+    },
+    "angry": {
+      "low":  { "intensity": 110, "style": "firm, stern, low chest-voice tension, sharp controlled frustration, no pitch spikes" },
+      "mid":  { "intensity": 185, "style": "stern, forceful, low-register chest voice, punchy stressed consonants, biting authority, no yelling" },
+      "high": { "intensity": 245, "style": "cold, fierce, intensely stern low-register chest voice, sharp clipped authority, zero yelling or shrillness" }
+    },
+    "skeptical": {
+      "low":  { "intensity": 95,  "style": "doubtful, dry, flat questioning inflection, measured raised-eyebrow tone" },
+      "mid":  { "intensity": 175, "style": "guarded, doubtful, unconvinced, deliberate dry pauses, flat downward pitch" },
+      "high": { "intensity": 245, "style": "deeply unconvinced, blunt disbelief, cool flat precision, unimpressed dry stare" }
+    },
+    "sarcastic": {
+      "low":  { "intensity": 95,  "style": "dry, snarky, understated deadpan bite, relaxed lower-mid pitch" },
+      "mid":  { "intensity": 175, "style": "sharp, biting deadpan sarcasm, unbothered American dry wit, crisp downward endings" },
+      "high": { "intensity": 245, "style": "icy, cutting, deadpan American sarcasm, aloof lower-mid poise, sharp contemptuous stress, zero yelling" }
+    }
+  }
+}

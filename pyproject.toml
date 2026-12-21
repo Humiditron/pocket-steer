@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-toolkit"
+version = "0.1.0"
+description = "Two-CLI voice dataset fetcher and Word Gremlin expressive voice compiler."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "scipy",
+    "soundfile",
+    "torch",
+    "torchaudio",
+    "ortools",
+    "speechbrain",
+    "google-genai",
+]
+
+[project.scripts]
+voice-fetch = "voice_tools.fetch_cli:main"
+voice-build = "voice_tools.build_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["voice_tools*"]

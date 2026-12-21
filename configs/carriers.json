@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "description": "Shared emotion-neutral carrier sentences reused across voice skins so Head A and Head B disentangle vocal delivery from lexical emotion cues.",
+  "tiers": {
+    "low": [
+      "I checked the logs again, and the numbers still do not line up.",
+      "Give me two seconds to pull that file up on the screen for you."
+    ],
+    "mid": [
+      "Both configuration files match the exact schema sitting on disk.",
+      "We still have plenty of headroom left in the current audio buffer."
+    ],
+    "high": [
+      "It switched over to the fallback path right after the last restart.",
+      "Every packet in that sequence arrived in the exact order we expected."
+    ]
+  }
+}

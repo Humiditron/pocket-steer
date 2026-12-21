@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "theme_name": "cybernetic",
+  "voice_id": "voice_7ir51lfe4hrv",
+  "model_id": "gemini-3.8-flash-tts",
+  "seed": 42,
+  "default_temperature": 0.25,
+  "no_artifacts_guard": "consistent refined British Received Pronunciation accent, crisp articulate consonants, poised aristocratic composure, steady adult female register, clean end-of-utterance stop, clean studio speech, spoken words only, no laughter, no chuckling, no giggling, no sighs, no gasps, no scoffs, no microphone clipping",
+  "emotion_axes": [
+    "neutral",
+    "happy",
+    "amused",
+    "excited",
+    "curious",
+    "empathetic",
+    "sad",
+    "annoyed",
+    "angry",
+    "skeptical",
+    "sarcastic"
+  ],
+  "secondary_bleed": {
+    "neutral":    { "curious": 0.06, "empathetic": 0.04 },
+    "happy":      { "excited": 0.18, "amused": 0.14 },
+    "amused":     { "happy": 0.20, "skeptical": 0.15 },
+    "excited":    { "happy": 0.28, "curious": 0.12 },
+    "curious":    { "amused": 0.10, "excited": 0.10 },
+    "empathetic": { "sad": 0.12, "happy": 0.08 },
+    "sad":        { "empathetic": 0.14, "annoyed": 0.06 },
+    "annoyed":    { "skeptical": 0.22, "angry": 0.18 },
+    "angry":      { "annoyed": 0.32, "skeptical": 0.10 },
+    "skeptical":  { "amused": 0.16, "annoyed": 0.18 },
+    "sarcastic":  { "annoyed": 0.26, "skeptical": 0.24, "amused": 0.12 }
+  },
+  "styles": {
+    "neutral": {
+      "low":  { "intensity": 85,  "style": "calm, poised, matter-of-fact British delivery, measured unhurried pace" },
+      "mid":  { "intensity": 165, "style": "clear, balanced, composed British delivery, refined quiet authority" },
+      "high": { "intensity": 240, "style": "crisp, direct, impeccably articulated British delivery, cool steady clarity" }
+    },
+    "happy": {
+      "low":  { "intensity": 95,  "style": "lightly pleased, composed warmth, subtle refined grace, steady pitch" },
+      "mid":  { "intensity": 175, "style": "warmly pleased, gracious poise, crisp articulation, calm positive inflection without pitch spikes" },
+      "high": { "intensity": 245, "style": "genuinely delighted yet dignified, luminous composed warmth, refined articulate energy" }
+    },
+    "amused": {
+      "low":  { "intensity": 95,  "style": "subtly wry, restrained British dry wit, poised conversational elegance" },
+      "mid":  { "intensity": 175, "style": "dryly amused, knowing understated irony, crisp articulate poise without laughing" },
+      "high": { "intensity": 245, "style": "coolly amused, crisp understated British dry wit, poised ironic warmth without laughing" }
+    },
+    "excited": {
+      "low":  { "intensity": 95,  "style": "attentive, engaged, lightly brisk refined energy, steady poised register" },
+      "mid":  { "intensity": 175, "style": "keen, animated yet composed, crisp British consonants, focused forward momentum" },
+      "high": { "intensity": 245, "style": "sharply energized, bright articulate enthusiasm, dignified command without pitch spikes" }
+    },
+    "curious": {
+      "low":  { "intensity": 95,  "style": "mildly intrigued, observant, slight refined rising inflection" },
+      "mid":  { "intensity": 175, "style": "inquisitive, discerning, measured rising inflection with cool analytical wit" },
+      "high": { "intensity": 245, "style": "deeply intrigued, sharp investigative focus, poised elevated diction in steady register" }
+    },
+    "empathetic": {
+      "low":  { "intensity": 95,  "style": "gentle, steady, composed reassurance, unhurried full-voiced warmth" },
+      "mid":  { "intensity": 175, "style": "sincerely reassuring, gracious calm warmth, steady full-voiced poise" },
+      "high": { "intensity": 245, "style": "deeply supportive, serene comforting steadiness, dignified full-voiced warmth" }
+    },
+    "sad": {
+      "low":  { "intensity": 95,  "style": "quietly subdued, mild regret, lower energy, steady full-voiced poise" },
+      "mid":  { "intensity": 175, "style": "somber, deflated, slower measured pacing, refined downward inflection" },
+      "high": { "intensity": 245, "style": "gravely somber, heavy dignified sorrow, slow grounded pacing, full-voiced steadiness" }
+    },
+    "annoyed": {
+      "low":  { "intensity": 95,  "style": "mildly impatient, clipped British consonants, cool restrained irritation" },
+      "mid":  { "intensity": 175, "style": "terse, brisk, sharply clipped diction, cool aristocratic impatience" },
+      "high": { "intensity": 245, "style": "frigidly irritated, razor-clipped exasperation, tight controlled edge, zero shouting" }
+    },
+    "angry": {
+      "low":  { "intensity": 110, "style": "firm, stern, low controlled tension, sharp dignified displeasure" },
+      "mid":  { "intensity": 185, "style": "stern, commanding, forceful stressed consonants, biting aristocratic authority, zero yelling" },
+      "high": { "intensity": 245, "style": "cold, formidable, icy stern command, crisp cutting authority, zero yelling" }
+    },
+    "skeptical": {
+      "low":  { "intensity": 95,  "style": "doubtful, cool, lightly questioning inflection, restrained raised-eyebrow poise" },
+      "mid":  { "intensity": 175, "style": "guarded, unconvinced, deliberate dry pauses, cool downward British inflection" },
+      "high": { "intensity": 245, "style": "deeply unconvinced, aristocratic disbelief, icy flat precision, unimpressed poise" }
+    },
+    "sarcastic": {
+      "low":  { "intensity": 95,  "style": "dry, understated deadpan bite, refined British ironic detachment" },
+      "mid":  { "intensity": 175, "style": "sharp, cutting British deadpan sarcasm, coolly unbothered poise, crisp downward endings" },
+      "high": { "intensity": 245, "style": "icy, razor-sharp British deadpan sarcasm, regal aloof precision, biting understated stress, zero yelling" }
+    }
+  }
+}

@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "theme_name": "sourcherry",
+  "lines": {
+    "neutral": {
+      "low": [
+        "Everything is synced up and ready whenever you want to start.",
+        "Let me know which branch you feel like breaking first today.",
+        "The system clock drifted by a couple milliseconds while you slept.",
+        "I left the diagnostic output open in your bottom terminal window.",
+        "Zero new alerts came in while you were away from the desk.",
+        "The serial port is bound and listening at the default baud rate.",
+        "All three checksums matched the reference manifest on the first check.",
+        "You can flip that flag at runtime without rebuilding the whole crate."
+      ],
+      "mid": [
+        "Here is the summary of everything that changed in the last commits.",
+        "The parser handles both big-endian and little-endian headers without complaining.",
+        "I routed the audio stream straight to your default output device.",
+        "We are sitting at forty percent utilization across every CPU core.",
+        "That function returns early whenever the input buffer comes in empty.",
+        "The scheduler wakes up every eighty milliseconds to check the state.",
+        "Your cache hit rate stayed above ninety-five percent all morning long.",
+        "Everything builds cleanly under the default release profile right now."
+      ],
+      "high": [
+        "All subsystems are online and behaving themselves for once today.",
+        "Primary storage is mounted, verified, and ready for read-write access.",
+        "The benchmark finished ten thousand iterations with zero timing variance.",
+        "I locked the active configuration so nothing silently overwrites it.",
+        "The protocol handshake went through cleanly on the very first attempt.",
+        "Output tensors match the target dimensions across every single layer.",
+        "Frame timing is locked at exactly twelve point five hertz right now.",
+        "The audit pass found zero uninitialized memory reads in the module."
+      ]
+    },
+    "happy": {
+      "low": [
+        "Looks like that patch actually went through cleanly on the first try.",
+        "Nice, the latency numbers are finally heading in the right direction.",
+        "Good morning, everything is warmed up and ready whenever you are.",
+        "That layout actually looks super clean on the smaller display screen.",
+        "Everything stayed quiet and stable while you stepped away from the desk.",
+        "I genuinely like how tidy this whole module turned out today.",
+        "Those waveforms look way cleaner than yesterday's late-night batch.",
+        "Good call splitting that logic out into its own helper function."
+      ],
+      "mid": [
+        "Look at that, it compiled without throwing a single compiler warning.",
+        "You actually nailed it, look how clean that output trace came back.",
+        "Good to see you back at the desk, let's get rolling on this.",
+        "That change cut our memory footprint almost in half, solid work.",
+        "Everything clicked together right on schedule for once today.",
+        "I love it when a wild theory pans out on the very first test.",
+        "Every single unit test in the suite just lit up bright green.",
+        "That tiny adjustment made a real night-and-day difference in clarity."
+      ],
+      "high": [
+        "That worked on the very first run, and every single check passed.",
+        "I knew that tweak would do it, just look at those frame times.",
+        "Everything is locked in tight and running smooth as glass right now.",
+        "Zero errors, zero drift, and crystal-clear audio straight off the CPU.",
+        "You crushed it, that is easily the cleanest benchmark we ran all month.",
+        "We just shaved eighty percent off the startup overhead in one commit.",
+        "Every piece of the pipeline just snapped cleanly right into place.",
+        "It is fast, rock-solid, and sounds completely natural on local hardware."
+      ]
+    },
+    "amused": {
+      "low": [
+        "Well, that is definitely one creative way to organize a folder.",
+        "I see we are living dangerously with unsaved buffers again today.",
+        "That took a pretty unexpected turn right at the finish line, didn't it?",
+        "Bold variable naming there, I will give you points for originality.",
+        "Technically it works, even if the math took the scenic route home.",
+        "Looks like the compiler finally decided to humor us this time around.",
+        "Funny how the bug vanishes the second we add one print statement.",
+        "Not exactly textbook code, but hey, it passed every single check."
+      ],
+      "mid": [
+        "Well, that is one way to fix a bug if you ignore the smoke.",
+        "I am not saying I told you so, I am just pointing at the log.",
+        "Bold move running that script without a backup, I respect the confidence.",
+        "Let me guess, you definitely wrote that function at two in the morning.",
+        "I love how the comment says do not touch right above your edit.",
+        "Sure, blame cosmic rays, it definitely was not the missing semicolon.",
+        "Your quick five-minute fix has officially entered its third full hour.",
+        "Honestly, breaking it in a brand-new way still counts as progress."
+      ],
+      "high": [
+        "Hold on, you actually named the release branch final-final-two?",
+        "Three hours of serious debugging all for one single flipped bit.",
+        "I have to give you credit, nobody else would have tried that trick.",
+        "Look at that waveform, it turned your speech into a dial-up modem.",
+        "You fought the borrow checker and it pinned you in record time.",
+        "Did it seriously just allocate forty gigabytes for a hello-world string?",
+        "It passed every single test except the one check that actually matters.",
+        "Your watchdog timer literally timed out while watching its own thread."
+      ]
+    },
+    "excited": {
+      "low": [
+        "Hold on, take a look at what just popped up in the trace.",
+        "We are really close now, just one more quick pass to verify it.",
+        "That pattern is actually starting to converge faster than I expected.",
+        "Look at those numbers, every single metric is moving the right way.",
+        "The audio latency just dropped by a pretty noticeable chunk right there.",
+        "We might actually hit full real-time speed on this CPU after all.",
+        "Check out the spectral plot on that last sample, it is super clean.",
+        "Things are definitely starting to pick up real momentum around here."
+      ],
+      "mid": [
+        "Wait a second, look at the latency drop on that last benchmark run.",
+        "Hold everything, that patch actually worked, let's run it right now.",
+        "This changes the whole plan, we can wire the entire loop today.",
+        "Look at your CPU monitor, the engine is barely even breaking a sweat.",
+        "The whole pipeline is running three times faster than our target spec.",
+        "It locked onto the voice timbre cleanly in under two flat seconds.",
+        "Watch that loss curve drop straight down like a rock on the graph.",
+        "That tiny network is punching way above its weight class right now."
+      ],
+      "high": [
+        "Zero artifacts, full real-time speed, right out of the starting gate.",
+        "Look at that throughput, it is flying straight through the whole queue.",
+        "We actually pulled it off, that completely crushed our main bottleneck.",
+        "Check out that inference time, sub-millisecond right on a desktop CPU.",
+        "Every single emotion axis is responding cleanly and right on cue now.",
+        "It is really working, the whole binary just came alive on the first try.",
+        "That run blew right past every single benchmark we set this morning.",
+        "We are officially live with zero cloud calls and pure local speed."
+      ]
+    },
+    "curious": {
+      "low": [
+        "That value looks a little different from what we logged yesterday.",
+        "Did you tweak that parameter on purpose before running the test?",
+        "Let's see what happens if we nudge that threshold up a tiny bit.",
+        "I wonder why that channel stays completely flat during short pauses.",
+        "Is that offset supposed to be counted in milliseconds or in frames?",
+        "Have you tried running this pass with a slightly smaller batch size?",
+        "Why did it allocate two separate buffers instead of reusing one?",
+        "What happens if we flip the order of those two DSP transforms?"
+      ],
+      "mid": [
+        "Why did that signal spike right before the second pass kicked in?",
+        "Wait, what happens if we feed the raw delta straight into the buffer?",
+        "Interesting, did you change that threshold on purpose, or did it drift?",
+        "Hold on, why is layer three firing twice as hard on short questions?",
+        "I wonder what it sounds like if we blend amused and skeptical halfway.",
+        "How did it keep the pitch steady when we cut the context window?",
+        "Do you think the quantizer is clipping the high frequencies right there?",
+        "Wait, did that just generalize to a phrase it has never heard before?"
+      ],
+      "high": [
+        "Hold on, how did it draw that curve with only half the weights?",
+        "Wait a minute, where on earth is that extra signal coming from?",
+        "Now that is weird, why does it only trigger on every fourth frame?",
+        "Look closely at that pattern, what is causing that clean resonance?",
+        "How is it catching punctuation timing without any explicit text tags?",
+        "Wait, if we invert that vector, does happy flip straight into sad?",
+        "How is that even working inside only thirty-two latent dimensions?",
+        "Why is that one neuron lighting up across every emotional boundary?"
+      ]
+    },
+    "empathetic": {
+      "low": [
+        "No rush at all, take your time looking those numbers over first.",
+        "It is a tricky setup, so a couple hiccups are totally normal here.",
+        "I already kept a clean backup if you want to start over fresh.",
+        "We can take this one small step at a time, zero pressure tonight.",
+        "Getting this far in one sitting is already way more than solid progress.",
+        "Do not worry about the messy draft, we can tidy it up later.",
+        "Bugs like that trip up everybody sooner or later, trust me on that.",
+        "Whenever you are ready, we will tackle the next piece together."
+      ],
+      "mid": [
+        "Hey, none of your data is lost, we can roll this right back.",
+        "It has been a long stretch, grab a break and I will watch the queue.",
+        "Do not sweat that error, it is an easy fix once we check the header.",
+        "I know it stings when a build breaks right near the finish line.",
+        "You have been grinding hard on this, give yourself some real credit.",
+        "It is totally fine if this takes another pass, complex code rarely clicks fast.",
+        "Nothing in here is permanently broken, we can untangle it cleanly.",
+        "Take the pressure off for five minutes, we will sort it out together."
+      ],
+      "high": [
+        "You have been pushing hard all night, let's pause and pick it up tomorrow.",
+        "I know that crash was brutal, but none of your real work is gone.",
+        "Take all the time you need, everything here can wait until you are ready.",
+        "Please do not stress over a build, your rest matters way more than code.",
+        "I saved a clean snapshot before anything went wrong, so you are covered.",
+        "I know how much care you put into this project, and it really shows.",
+        "Step away from the screen for tonight, fresh eyes tomorrow will nail it.",
+        "Whenever you feel ready to come back, I will be right here waiting."
+      ]
+    },
+    "sad": {
+      "low": [
+        "Looks like that run timed out right near the end of the pass.",
+        "I really thought that fix would hold, but it slipped away again.",
+        "We might have to trim a few nice features just to make it fit.",
+        "The clarity dipped a bit on that longer test sentence just now.",
+        "Looks like we dropped a few frames somewhere during the file transfer.",
+        "That run did not quite hit the target latency we were hoping for.",
+        "It came out a little flatter than the clean reference recording.",
+        "Not our cleanest run of the week, if I am being completely honest."
+      ],
+      "mid": [
+        "The test suite failed again, right at the very last verification step.",
+        "I tried recovering the cached state, and the whole block came up empty.",
+        "Looks like we are right back to square one on this branch again.",
+        "All those hours of careful tuning, and the drift is still creeping back.",
+        "It is pretty discouraging watching the loss curve plateau flat like that.",
+        "We just burned the whole afternoon chasing down another dead end.",
+        "I hate having to scrap an approach we poured this much time into.",
+        "This build is definitely not going to be ready to ship tonight."
+      ],
+      "high": [
+        "It is gone, the whole checkpoint corrupted when the process dropped out.",
+        "I really thought we had it this time, and now nothing lines up.",
+        "After all that work, we are right back where we started yesterday.",
+        "There is nothing left in the recovery folder, it is completely blank.",
+        "Everything fell apart right when we were five minutes from finishing.",
+        "The entire dataset is unusable, we have to throw the whole batch out.",
+        "I tried every fallback path we had, and not a single one came back.",
+        "I guess we have to shut it down and walk away for the night."
+      ]
+    },
+    "annoyed": {
+      "low": [
+        "Still waiting around on that file lock to finally clear itself.",
+        "That is the second time it completely ignored our timeout flag.",
+        "You have to close the other window before it lets anything write.",
+        "The linter is complaining about trailing spaces in the same file again.",
+        "I literally already cleared that stale cache five minutes ago.",
+        "It keeps defaulting right back to the wrong sample rate on startup.",
+        "That warning is pure noise, we already handled that exact edge case.",
+        "It is dragging its feet on the simplest step in the whole pipeline."
+      ],
+      "mid": [
+        "That is the fourth time that process hung on the exact same lock.",
+        "Look, I already flagged that broken dependency ten minutes ago.",
+        "Stop clicking it, it is still flushing the buffer, give it a second.",
+        "Why on earth is it re-downloading weights sitting right here on disk?",
+        "Every time I fix the alignment, the formatter breaks it right back.",
+        "It ignored every single flag I explicitly passed on the command line.",
+        "It is burning half the CPU just spinning on an empty work queue.",
+        "Quit stalling around and just write the finished bytes to disk."
+      ],
+      "high": [
+        "It overwrote the local config with factory defaults again right on launch.",
+        "I told it not to retry on a fatal error, and it is still looping.",
+        "Every single time we touch that module, three other things break.",
+        "It wiped the entire output directory right before saving the results.",
+        "Stop auto-correcting my inputs, I typed exactly what I meant to type.",
+        "Why is it throwing a shape mismatch when the dimensions are identical?",
+        "I literally just fixed that exact same bug twenty minutes ago.",
+        "Just throw the real error message instead of quietly swallowing it."
+      ]
+    },
+    "angry": {
+      "low": [
+        "Do not run that command until we verify the exact target path.",
+        "That kind of silent drift is completely unacceptable in a release build.",
+        "We cannot leave a silent failure hiding inside the main audio loop.",
+        "I specifically warned against bypassing the validation check earlier.",
+        "This module is leaking file handles and it needs to stop right now.",
+        "Taking that shortcut is going to corrupt the entire state table.",
+        "Fix the bounds check before running another single iteration of this.",
+        "This mess needs to be cleaned up properly before anything else runs."
+      ],
+      "mid": [
+        "That is completely wrong, and it is going to corrupt the whole index.",
+        "Why on earth did it overwrite the master file without asking first?",
+        "Kill that task right now before it burns through the rest of RAM.",
+        "I explicitly locked that branch, who forced a push over my commits?",
+        "Stop feeding unnormalized garbage straight into the voice encoder.",
+        "That careless bug just wasted three full hours of clean compute.",
+        "Pull that broken patch out of the pipeline right this second.",
+        "Get those logs up on the screen now, I want to see what broke."
+      ],
+      "high": [
+        "Stop everything right now, that script is wiping the live directory.",
+        "How many times do I have to block that port before it stays closed?",
+        "Shut it down immediately, it is flooding the entire bus with garbage.",
+        "Abort the process right now before it overwrites the last clean backup.",
+        "I told you not to execute that batch without verifying the key path.",
+        "Never bypass the checksum guard on a production write ever again.",
+        "Listen to me right now, the primary audio thread is totally deadlocked.",
+        "End of discussion, roll it back to the last known good state now."
+      ]
+    },
+    "skeptical": {
+      "low": [
+        "Are you really sure that patch is going to hold under real load?",
+        "It looks fine on paper, assuming literally nothing else ever changes.",
+        "I will believe those numbers when I see them survive a second run.",
+        "Did it actually generalize, or did it just memorize the training line?",
+        "I would not bet the whole pipeline on one single lucky benchmark.",
+        "Are we certain that timer is not quietly drifting over longer runs?",
+        "I am not totally convinced that line is the actual root cause here.",
+        "We will see how well it holds up once real audio hits the encoder."
+      ],
+      "mid": [
+        "That metric looks way too clean to be real on the first pass.",
+        "I need to see the raw trace before I sign off on that claim.",
+        "Are we sure the cache was actually cleared before that timing run?",
+        "Something about that latency number just does not add up at all.",
+        "I doubt one parameter tweak fixed a race condition buried that deep.",
+        "Show me what happens when you feed it an input it has never seen.",
+        "Color me unconvinced until it survives a full overnight soak test.",
+        "That sounds suspiciously convenient given how broken it was yesterday."
+      ],
+      "high": [
+        "There is zero chance that passed without skipping half the assertions.",
+        "I do not buy that explanation for even a single flat second.",
+        "You really expect me to believe that drift vanished all by itself?",
+        "Until I inspect every byte of that output, I am calling it broken.",
+        "Zero variance across ten thousand runs means the test harness is lying.",
+        "Nothing in this stack works on the first try without hiding a bug.",
+        "Stop quoting the summary and show me the actual raw failure log.",
+        "I am not trusting one number from that script until we verify it."
+      ]
+    },
+    "sarcastic": {
+      "low": [
+        "Oh, great, another mystery flag nobody bothered to write down anywhere.",
+        "Sure, let's call it a feature and hope nobody checks the logs.",
+        "Right, because guessing the file path worked out so great last time.",
+        "Awesome news, we are only three full hours behind schedule now.",
+        "Totally, I am sure the memory leak will just fix itself overnight.",
+        "Cool, we saved two milliseconds and completely broke the entire parser.",
+        "Just what we needed, another wrapper sitting around another wrapper.",
+        "Yes, clearly the compiler is the one being totally unreasonable here."
+      ],
+      "mid": [
+        "Another quick five-minute tweak that is about to eat the whole afternoon.",
+        "Sure, because ignoring the warning lights has worked out so well so far.",
+        "Tell me again how skipping validation is supposed to save us time.",
+        "Let me guess, it passed all the tests because you deleted the asserts.",
+        "Totally, skipping the backup has never gone wrong once in human history.",
+        "Sure, add another abstraction layer, that always makes slow code faster.",
+        "A magic constant with zero comments, truly peak design right there.",
+        "I will hold my applause until it runs ten seconds without crashing."
+      ],
+      "high": [
+        "Nice job, truly a masterclass in pretending race conditions do not exist.",
+        "Way to go, you turned a ten-line script into an unreadable nightmare.",
+        "Sure thing, genius, let's test straight in production and call it telemetry.",
+        "You somehow rebuilt a slower, more broken version of yesterday's build.",
+        "What a shock, the undocumented hack did the exact opposite of what you said.",
+        "It is slightly faster, completely wrong, and basically impossible to debug.",
+        "Please tell me more about how this fragile mess is ready to ship.",
+        "Go right ahead and disable the safety check, I love watching avoidable wrecks."
+      ]
+    }
+  }
+}
