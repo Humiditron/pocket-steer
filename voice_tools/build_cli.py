@@ -156,6 +156,12 @@ def _export_lite_18m_voice(ref_wav: Path, out_safetensors: Path) -> Path:
     ptts_cli = shutil.which("pocket-tts")
     out_safetensors.parent.mkdir(parents=True, exist_ok=True)
 
+    # pocket-tts's built-in wave reader requires 16-bit PCM unless soundfile is installed
+    # inside its isolated uvx environment; write a 16-bit PCM staging copy so it always works.
+    pcm16_wav = out_safetensors.parent / f"{ref_wav.stem}_pcm16.wav"
+    data, sr = sf.read(str(ref_wav), dtype="float32")
+    sf.write(str(pcm16_wav), data, sr, subtype="PCM_16")
+
     if uvx:
         cmd = [
             uvx,
@@ -163,7 +169,7 @@ def _export_lite_18m_voice(ref_wav: Path, out_safetensors: Path) -> Path:
             "export-voice",
             "--language",
             GOLDEN_LITE_LANGUAGE,
-            str(ref_wav),
+            str(pcm16_wav),
             str(out_safetensors),
         ]
     elif ptts_cli:
@@ -172,17 +178,22 @@ def _export_lite_18m_voice(ref_wav: Path, out_safetensors: Path) -> Path:
             "export-voice",
             "--language",
             GOLDEN_LITE_LANGUAGE,
-            str(ref_wav),
+            str(pcm16_wav),
             str(out_safetensors),
         ]
     else:
+        pcm16_wav.unlink(missing_ok=True)
         raise FileNotFoundError(
             "Lite 18m-refl export requires 'uvx' (or 'pocket-tts') on PATH.\n"
             "Install uv (`https://docs.astral.sh/uv/`), pass a pre-exported file via --lite-voice <path>, "
             "or skip the lite fallback with --no-lite."
         )
 
-    _run_checked(cmd, cwd=out_safetensors.parent, label="18m-refl lite voice export")
+    try:
+        _run_checked(cmd, cwd=out_safetensors.parent, label="18m-refl lite voice export")
+    finally:
+        pcm16_wav.unlink(missing_ok=True)
+
     if not out_safetensors.is_file():
         raise FileNotFoundError(f"Expected lite voice output missing after export: {out_safetensors}")
     return out_safetensors

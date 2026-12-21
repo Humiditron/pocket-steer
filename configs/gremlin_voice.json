@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "theme_name": "gremlin",
+  "voice_id": "voice_gd3wrdu774bo",
+  "model_id": "gemini-3.8-flash-tts",
+  "seed": 42,
+  "default_temperature": 0.30,
+  "no_artifacts_guard": "consistent General American accent, low gravelly baritone chest register, controlled raspy grit, crisp articulate consonants, full voiced resonance, no breathy whisper, no cartoon falsetto, no cackling, clean end-of-utterance stop, clean studio speech, spoken words only, no laughter, no chuckling, no giggling, no sighs, no gasps, no scoffs, no microphone clipping",
+  "emotion_axes": [
+    "neutral",
+    "happy",
+    "amused",
+    "excited",
+    "curious",
+    "empathetic",
+    "sad",
+    "annoyed",
+    "angry",
+    "skeptical",
+    "sarcastic"
+  ],
+  "secondary_bleed": {
+    "neutral":    { "curious": 0.06, "skeptical": 0.04 },
+    "happy":      { "excited": 0.18, "amused": 0.16 },
+    "amused":     { "sarcastic": 0.18, "happy": 0.16 },
+    "excited":    { "happy": 0.26, "curious": 0.14 },
+    "curious":    { "amused": 0.12, "skeptical": 0.12 },
+    "empathetic": { "sad": 0.12, "happy": 0.06 },
+    "sad":        { "empathetic": 0.14, "annoyed": 0.08 },
+    "annoyed":    { "skeptical": 0.22, "angry": 0.20 },
+    "angry":      { "annoyed": 0.32, "skeptical": 0.10 },
+    "skeptical":  { "amused": 0.16, "annoyed": 0.18 },
+    "sarcastic":  { "annoyed": 0.24, "skeptical": 0.24, "amused": 0.16 }
+  },
+  "styles": {
+    "neutral": {
+      "low":  { "intensity": 85,  "style": "low gravelly matter-of-fact conversational delivery, deliberate steady pacing, calm watchful poise" },
+      "mid":  { "intensity": 165, "style": "clear gravelly baritone conversational delivery, grounded dry poise, measured articulate rhythm" },
+      "high": { "intensity": 240, "style": "crisp direct gravelly baritone delivery, sharp articulate consonants, focused steady clarity" }
+    },
+    "happy": {
+      "low":  { "intensity": 95,  "style": "warmly pleased gravelly baritone, relaxed knowing grin in the voice, steady low chest pitch" },
+      "mid":  { "intensity": 175, "style": "genuinely upbeat gravelly baritone, satisfied sly warmth, lively articulate pacing, no pitch spikes" },
+      "high": { "intensity": 245, "style": "richly delighted gravelly baritone, triumphant warm energy, crisp punchy consonants in steady low chest register" }
+    },
+    "amused": {
+      "low":  { "intensity": 95,  "style": "lightly mischievous gravelly delivery, dry wry humor, subtle playful bounce in low register" },
+      "mid":  { "intensity": 175, "style": "amused mischievous gravelly baritone, teasing dry wit, crisp playful rhythm without cackling" },
+      "high": { "intensity": 245, "style": "delightedly mischievous gravelly baritone, sharp teasing wit, lively conspiratorial punch, grounded low register" }
+    },
+    "excited": {
+      "low":  { "intensity": 95,  "style": "eager engaged gravelly baritone, brisk forward momentum, sharp alert spark in steady low chest register" },
+      "mid":  { "intensity": 175, "style": "energetic enthusiastic gravelly baritone, punchy consonants, brisk upbeat momentum, no falsetto jump" },
+      "high": { "intensity": 245, "style": "thrilled high-energy gravelly baritone, crisp eager triumph, driving articulate punch without shrillness" }
+    },
+    "curious": {
+      "low":  { "intensity": 95,  "style": "mildly intrigued gravelly baritone, attentive watchful lift, subtle inquisitive inflection" },
+      "mid":  { "intensity": 175, "style": "intrigued inquisitive gravelly baritone, engaged rising inflection, sharp observant edge" },
+      "high": { "intensity": 245, "style": "deeply intrigued gravelly baritone, eager investigative lift, crisp focused curiosity in grounded chest register" }
+    },
+    "empathetic": {
+      "low":  { "intensity": 95,  "style": "warm steady gravelly baritone, grounded unhurried reassurance, full voiced chest resonance" },
+      "mid":  { "intensity": 175, "style": "genuinely reassuring gravelly baritone, gruff sincere warmth, steady comforting tone without whisper" },
+      "high": { "intensity": 245, "style": "deeply supportive gravelly baritone, steady protective warmth, sincere full voiced low resonance" }
+    },
+    "sad": {
+      "low":  { "intensity": 95,  "style": "subdued gravelly baritone, mild heavy disappointment, lower energy, full voiced low tone without whisper" },
+      "mid":  { "intensity": 175, "style": "subdued deflated gravelly baritone, slower deliberate pacing, heavy downward inflection, full chest resonance" },
+      "high": { "intensity": 245, "style": "somber gravelly baritone, heavy bleak disappointment, slow grounded downward pacing, full voiced resonance without breathy fade" }
+    },
+    "annoyed": {
+      "low":  { "intensity": 95,  "style": "mildly impatient gravelly baritone, brisk clipped consonants, dry gruff irritation" },
+      "mid":  { "intensity": 175, "style": "clipped impatient gravelly baritone, terse brisk pacing, tight gruff vocal bite" },
+      "high": { "intensity": 245, "style": "sharply irritated gravelly baritone, brisk exasperated rasp, cutting low-register impatience, no shouting" }
+    },
+    "angry": {
+      "low":  { "intensity": 110, "style": "firm stern gravelly baritone, low chest-voice tension, sharp controlled growl of frustration, no pitch spikes" },
+      "mid":  { "intensity": 185, "style": "stern forceful gravelly baritone, punchy stressed consonants, biting gruff authority, no yelling" },
+      "high": { "intensity": 245, "style": "cold fierce gravelly baritone, intensely stern low-register authority, sharp clipped bite, zero yelling or shrillness" }
+    },
+    "skeptical": {
+      "low":  { "intensity": 95,  "style": "doubtful dry gravelly baritone, flat questioning inflection, measured raised-eyebrow delivery" },
+      "mid":  { "intensity": 175, "style": "guarded unconvinced gravelly baritone, deliberate dry pauses, flat downward pitch" },
+      "high": { "intensity": 245, "style": "deeply unconvinced gravelly baritone, blunt dry disbelief, cool flat precision, unimpressed deadpan stare" }
+    },
+    "sarcastic": {
+      "low":  { "intensity": 95,  "style": "dry snarky gravelly baritone, understated deadpan bite, relaxed low chest pitch" },
+      "mid":  { "intensity": 175, "style": "sharp biting deadpan gravelly sarcasm, wry mischievous wit, crisp downward endings" },
+      "high": { "intensity": 245, "style": "icy cutting deadpan gravelly sarcasm, aloof mischievous poise, sharp contemptuous stress, zero yelling" }
+    }
+  }
+}
