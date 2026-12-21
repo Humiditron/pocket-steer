@@ -6,13 +6,15 @@ This directory is structured as a standalone future repository root (including t
 
 ## Setup
 
-1. **Build the Rust runtime** (from `toolkit/`):
+1. **Build the Rust runtime**:
    ```powershell
    cargo build --release
    ```
 2. **Install the two CLI entrypoints into `.venv`** (editable install):
    ```powershell
-   ..\.venv\Scripts\pip.exe install --no-deps --no-build-isolation -e .
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   .\.venv\Scripts\pip.exe install --no-deps --no-build-isolation -e .
    ```
    After installation, both `voice-fetch` and `voice-build` are available directly inside `.venv\Scripts\` (or via `python -m voice_tools.fetch_cli` / `python -m voice_tools.build_cli`).
 
@@ -39,7 +41,7 @@ voice-fetch `
   --voice-config .\configs\sourcherry_voice.json `
   --dialog-config .\configs\sourcherry_dialog.json `
   --voice-id voice_pb8em6ny92lh `
-  --key-file ..\clean\gemini_api_key.txt `
+  --key-file .\assets\gemini_api_key.txt `
   --out .\work\myvoice_raw `
   --per-bucket 5
 
@@ -47,7 +49,7 @@ voice-fetch `
 voice-fetch `
   --voice-config .\configs\sourcherry_voice.json `
   --dialog-config .\configs\sourcherry_dialog.json `
-  --key-file ..\clean\gemini_api_key.txt `
+  --key-file .\assets\gemini_api_key.txt `
   --out .\work\myvoice_raw `
   --resume-job "batches/YOUR_JOB_ID"
 ```
@@ -56,14 +58,14 @@ voice-fetch `
 
 ## CLI 2: `voice-build` (Audio -> Word Gremlin `voice/` Compiler)
 
-Ingests any folder of raw WAVs + `manifest.jsonl` (from `voice-fetch` or your own recordings), runs linear `pre_extract` DSP conditioning, extracts `100m-v2` anchors and Flow LM hidden states, trains Head B (`11 -> 128 -> 1024`), exports the `18m-refl` lite fallback voice, runs `$0.00` local OR-Tools CP-SAT tuning for both `100m-v2` and `18m-refl`, and emits a SHA-256-verified `<out>/voice/` folder.
+Ingests any folder of raw WAVs + `manifest.jsonl` (from `voice-fetch` or your own recordings), runs linear `pre_extract` DSP conditioning, extracts `100m-v2` anchors and Flow LM hidden states, trains Head B (`11 -> 128 -> 1024`), exports the `18m-refl` lite fallback voice, runs local OR-Tools CP-SAT tuning for both `100m-v2` and `18m-refl`, and emits a SHA-256-verified `<out>/voice/` folder.
 
 **Defaults:** `--tune` (CP-SAT) and `--with-lite` (`18m-refl` fallback) are **ON by default** (matching the `sourcherry` and `cybernetic` production builds). Use `--no-tune` or `--no-lite` to opt out.
 
 ```powershell
 # Validate raw dataset and toolchain without running build stages
 voice-build `
-  --input ..\profiles\sourcherry\datasets\raw `
+  --input .\assets\raw `
   --skin-id sourcherry `
   --out .\dist\sourcherry `
   --dry-run
@@ -86,3 +88,9 @@ voice-build `
 ```
 
 Drop `<out>/voice/` directly into a Word Gremlin skin directory and pack with `word-gremlin/scripts/skin_tools/scripts/pack_wgs.py`.
+
+---
+
+## Contributors
+- **Humiditron**
+- **Antigravity (Google DeepMind)**
