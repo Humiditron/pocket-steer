@@ -3,6 +3,7 @@
 /.venv/
 **/__pycache__/
 *.py[cod]
+*.egg-info
 
 # Secrets (NEVER commit API keys)
 gemini_api_key.txt
@@ -15,3 +16,5 @@ eval/gemini_api_key.txt
 note.txt
 *.wav
 /assets/
+/work/
+/dist/

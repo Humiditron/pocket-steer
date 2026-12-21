@@ -14,7 +14,7 @@ This directory is structured as a standalone future repository root (including t
    ```powershell
    py -3.12 -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   .\.venv\Scripts\pip.exe install --no-deps --no-build-isolation -e .
+   .\.venv\Scripts\pip.exe install -e .
    ```
    After installation, both `voice-fetch` and `voice-build` are available directly inside `.venv\Scripts\` (or via `python -m voice_tools.fetch_cli` / `python -m voice_tools.build_cli`).
 
