@@ -274,7 +274,27 @@ class LocalVoiceScorer:
             ).eval()
         return self._utmos
 
-    def score_clip(self, wav_path: Path, ref_wav: Path | None) -> dict[str, float]:
+    def _get_ecapa_embedding(self, wav_path: Path) -> Any:
+        import torch
+        import torchaudio
+
+        key = str(wav_path.resolve())
+        if key not in self._ref_ecapa_cache:
+            clf = self._get_ecapa()
+            sr_r, x_r = read_wav_mono_f32(wav_path)
+            t_r = torch.from_numpy(x_r).unsqueeze(0)
+            if sr_r != 16000:
+                t_r = torchaudio.functional.resample(t_r, sr_r, 16000)
+            with torch.no_grad():
+                self._ref_ecapa_cache[key] = clf.encode_batch(t_r).squeeze()
+        return self._ref_ecapa_cache[key]
+
+    def score_clip(
+        self,
+        wav_path: Path,
+        ref_wav: Path | None,
+        extra_ref_wav: Path | None = None,
+    ) -> dict[str, float]:
         import torch
         import torchaudio
 
@@ -284,19 +304,22 @@ class LocalVoiceScorer:
         if sr_c != 16000:
             t_c = torchaudio.functional.resample(t_c, sr_c, 16000)
 
-        if ref_wav is not None and ref_wav.is_file():
+        need_primary = ref_wav is not None and ref_wav.is_file()
+        need_extra = extra_ref_wav is not None and extra_ref_wav.is_file()
+        if need_primary or need_extra:
             clf = self._get_ecapa()
-            ref_key = str(ref_wav.resolve())
             with torch.no_grad():
-                if ref_key not in self._ref_ecapa_cache:
-                    sr_r, x_r = read_wav_mono_f32(ref_wav)
-                    t_r = torch.from_numpy(x_r).unsqueeze(0)
-                    if sr_r != 16000:
-                        t_r = torchaudio.functional.resample(t_r, sr_r, 16000)
-                    self._ref_ecapa_cache[ref_key] = clf.encode_batch(t_r).squeeze()
                 ec = clf.encode_batch(t_c).squeeze()
-                er = self._ref_ecapa_cache[ref_key]
-                out["ecapa_cos_sim"] = round(float(torch.nn.functional.cosine_similarity(ec, er, dim=0)), 4)
+                if need_primary and ref_wav is not None:
+                    er = self._get_ecapa_embedding(ref_wav)
+                    out["ecapa_cos_sim"] = round(
+                        float(torch.nn.functional.cosine_similarity(ec, er, dim=0)), 4
+                    )
+                if need_extra and extra_ref_wav is not None:
+                    er2 = self._get_ecapa_embedding(extra_ref_wav)
+                    out["ecapa_extra_cos_sim"] = round(
+                        float(torch.nn.functional.cosine_similarity(ec, er2, dim=0)), 4
+                    )
 
         pred = self._get_utmos()
         with torch.no_grad():

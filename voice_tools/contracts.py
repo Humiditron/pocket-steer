@@ -41,6 +41,7 @@ GOLDEN_LITE_LANGUAGE = "english_18m_refl_2026-10"
 GOLDEN_STEER_MODE = "bures"
 GOLDEN_HYBRID_MODE = "dual-hybrid"
 GOLDEN_HYBRID_ALPHA = 0.45
+GOLDEN_BURES_MIX = 0.35
 GOLDEN_MASTER_PROFILE = "raw-clone"
 GOLDEN_RNG = "pcg32"
 GOLDEN_SEED = 42
@@ -112,7 +113,12 @@ MODEL_SPECS: dict[str, dict[str, Any]] = {
 }
 
 FACTORY_TUNING: dict[str, dict[str, float]] = {
-    axis: {"intensity_scale": 1.00, "hybrid_alpha_scale": 1.00, "temp": 0.60}
+    axis: {
+        "intensity_scale": 1.00,
+        "hybrid_alpha_scale": 1.00,
+        "bures_mix": GOLDEN_BURES_MIX,
+        "temp": 0.35,
+    }
     for axis in EMOTION_AXES
 }
 

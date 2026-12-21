@@ -18,6 +18,7 @@ from voice_tools.contracts import (
     EMOTION_AXES,
     FACTORY_LITE_TUNING,
     FACTORY_TUNING,
+    GOLDEN_BURES_MIX,
     GOLDEN_HYBRID_ALPHA,
     GOLDEN_HYBRID_MODE,
     GOLDEN_LITE_MODEL,
@@ -45,7 +46,7 @@ def load_tuning_map(tuning_path: Path | None) -> tuple[dict[str, dict[str, Any]]
     for axis in EMOTION_AXES:
         override = raw.get(axis)
         if isinstance(override, dict):
-            for key in ("intensity_scale", "hybrid_alpha_scale", "temp", "pause_ms"):
+            for key in ("intensity_scale", "hybrid_alpha_scale", "bures_mix", "temp", "pause_ms"):
                 if key in override and override[key] is not None:
                     merged[axis][key] = override[key]
     return merged, tuning_path.name
@@ -244,6 +245,7 @@ def pack_voice_folder(
             "steer_mode": GOLDEN_STEER_MODE,
             "hybrid_mode": GOLDEN_HYBRID_MODE,
             "hybrid_alpha": GOLDEN_HYBRID_ALPHA,
+            "bures_mix": GOLDEN_BURES_MIX,
             "hook_layer": spec["default_hook_layer"],
             "rng": {
                 "type": GOLDEN_RNG,

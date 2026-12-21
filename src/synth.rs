@@ -30,7 +30,8 @@ use crate::hybrid::{
 };
 use crate::skin::{mix_to_sliders, LoadedSkin, PromptCache, SteerMode};
 use crate::tags::{
-    canonical_emotion, parse_tagged_stream, prepare_text_for_tts, split_inner_clauses, ClauseBreak,
+    canonical_emotion, parse_tagged_stream, prepare_text_for_tts, split_inner_clauses,
+    ClauseBreak, EmotionWeight,
 };
 
 /// Maximum queued Mimi latents decoded together in one batched call.
@@ -477,10 +478,47 @@ where
 
     for (idx, seg) in segments.iter().enumerate() {
         let t0 = Instant::now();
-        let prompt_mix = if hybrid_cfg.mode == HybridMode::NudgeOnly {
-            &[][..]
+        let damped_mix: Vec<EmotionWeight>;
+        let (prompt_mix, prompt_mix_gain) = if hybrid_cfg.mode == HybridMode::NudgeOnly {
+            (&[][..], mix_gain)
+        } else if hybrid_cfg.mode == HybridMode::DualHybrid && hybrid_cfg.bures_mix < 1.0 {
+            let has_non_neutral = seg
+                .mix
+                .iter()
+                .any(|e| e.percent > 0 && canonical_emotion(&e.emotion) != "neutral");
+            if !has_non_neutral || hybrid_cfg.bures_mix <= 0.0 {
+                (&[][..], mix_gain)
+            } else {
+                let b = hybrid_cfg.bures_mix;
+                let mut m = Vec::with_capacity(seg.mix.len() + 1);
+                // Keep neutral pinned inside the "mid" anchor tier (40..=74) and
+                // >= any damped expressive weight so resolve_mix() always selects
+                // neutral_mid as primary and runs true Bures transport.
+                let mut max_exp: u8 = 0;
+                for e in &seg.mix {
+                    if e.percent == 0 || canonical_emotion(&e.emotion) == "neutral" {
+                        continue;
+                    }
+                    let w = ((f32::from(e.percent) * b).round() as u8).clamp(1, 73);
+                    max_exp = max_exp.max(w);
+                    m.push(EmotionWeight {
+                        emotion: e.emotion.clone(),
+                        percent: w,
+                    });
+                }
+                let neut_pct = ((1.0 - b) * 100.0).round() as u8;
+                m.insert(
+                    0,
+                    EmotionWeight {
+                        emotion: "neutral".to_string(),
+                        percent: neut_pct.max(max_exp).clamp(40, 74),
+                    },
+                );
+                damped_mix = m;
+                (&damped_mix[..], 1.0)
+            }
         } else {
-            &seg.mix[..]
+            (&seg.mix[..], mix_gain)
         };
         let prompt_steer = if hybrid_cfg.mode == HybridMode::NudgeOnly {
             SteerMode::Bures
@@ -488,7 +526,7 @@ where
             steer_mode
         };
         let (cached, is_hit) =
-            cache.get_or_build(skin, model, prompt_mix, mix_gain, prompt_steer)?;
+            cache.get_or_build(skin, model, prompt_mix, prompt_mix_gain, prompt_steer)?;
 
         let pause_weights: Vec<(&str, f32)> = seg
             .mix

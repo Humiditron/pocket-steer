@@ -33,7 +33,9 @@ use crate::config::{
     ModelSpec, DEFAULT_CHAT_LOG, DEFAULT_CHAT_MODEL, DEFAULT_MANIFEST, DEFAULT_MIX_GAIN,
     DEFAULT_PREP_PACE, DEFAULT_PROFILE, DEFAULT_TEMPLATE_FILE, DEFAULT_TTS_MODEL, IN_DIM,
 };
-use crate::hybrid::{HybridMode, HybridRuntimeConfig, ModelProfile, ALPHA_NOMINAL};
+use crate::hybrid::{
+    HybridMode, HybridRuntimeConfig, ModelProfile, ALPHA_NOMINAL, BURES_MIX_DEFAULT,
+};
 use crate::skin::SteerMode;
 
 mod assets;
@@ -135,6 +137,9 @@ fn print_usage() {
         "  --hybrid-alpha <0.0..1.2>                            (default: {ALPHA_NOMINAL:.2})"
     );
     println!(
+        "  --bures-mix <0.0..1.0>                               (default: {BURES_MIX_DEFAULT:.2}, damp dual-hybrid prompt toward neutral)"
+    );
+    println!(
         "  --hook-layer <idx>                                   (100m: 2..=4 def 3; 18m: 3..=5 def 4)"
     );
     println!(
@@ -169,9 +174,11 @@ fn main() -> Result<()> {
     let hybrid_mode = parse_hybrid_mode(&args)?;
     let hybrid_alpha = parse_opt_f32_flag(&args, "--hybrid-alpha")?.unwrap_or(ALPHA_NOMINAL);
     let hook_layer = parse_opt_usize_flag(&args, "--hook-layer")?;
+    let bures_mix = parse_opt_f32_flag(&args, "--bures-mix")?.unwrap_or(BURES_MIX_DEFAULT);
     let model_profile = ModelProfile::for_kind(spec.kind);
     let hybrid_cfg =
-        HybridRuntimeConfig::build(&model_profile, hybrid_mode, hybrid_alpha, hook_layer)?;
+        HybridRuntimeConfig::build(&model_profile, hybrid_mode, hybrid_alpha, hook_layer)?
+            .with_bures_mix(bures_mix)?;
     let master_profile = parse_master_profile(&args)?;
     let quant_override = match parse_opt_str_flag(&args, "--quant")? {
         Some(raw) => Some(QuantMode::from_name(raw)?),

@@ -142,6 +142,8 @@ pub struct BatchJob {
     pub temp: Option<f32>,
     #[serde(default)]
     pub seed: Option<u64>,
+    #[serde(default)]
+    pub bures_mix: Option<f32>,
 }
 
 struct ResolvedBatchJob {
@@ -201,8 +203,10 @@ fn resolve_batch_job(
     };
     let hybrid_alpha = job.hybrid_alpha.unwrap_or(default_hybrid_cfg.alpha);
     let hook_layer = job.hook_layer.or(Some(default_hybrid_cfg.hook_layer));
+    let bures_mix = job.bures_mix.unwrap_or(default_hybrid_cfg.bures_mix);
     let hybrid_cfg =
         HybridRuntimeConfig::build(model_profile, hybrid_mode, hybrid_alpha, hook_layer)
+            .and_then(|cfg| cfg.with_bures_mix(bures_mix))
             .with_context(|| format!("line {line_no}: invalid hybrid configuration"))?;
 
     let master_profile = match job.master_profile.as_deref() {

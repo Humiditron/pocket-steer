@@ -147,6 +147,10 @@ impl HybridMode {
     }
 }
 
+pub const BURES_MIX_MIN: f32 = 0.0;
+pub const BURES_MIX_MAX: f32 = 1.0;
+pub const BURES_MIX_DEFAULT: f32 = 1.0;
+
 /// Validated runtime configuration for `SPEC-TTS-HYBRID-001` inference.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HybridRuntimeConfig {
@@ -154,6 +158,10 @@ pub struct HybridRuntimeConfig {
     pub alpha: f32,
     pub hook_layer: usize,
     pub gamma: f32,
+    /// Damping factor (`0.0..=1.0`) pulling `dual-hybrid` prompt steering back
+    /// toward `neutral_mid` via Bures transport while keeping Head B unscaled.
+    /// `1.0` preserves legacy behavior; `0.0` matches `nudge-only` prompt lock.
+    pub bures_mix: f32,
 }
 
 impl HybridRuntimeConfig {
@@ -179,7 +187,23 @@ impl HybridRuntimeConfig {
             alpha,
             hook_layer: resolved_layer,
             gamma: 1.0,
+            bures_mix: BURES_MIX_DEFAULT,
         })
+    }
+
+    /// Validates and sets `bures_mix` (`0.0..=1.0`) on this configuration.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `bures_mix` is non-finite or outside `[0.0, 1.0]`.
+    pub fn with_bures_mix(mut self, bures_mix: f32) -> Result<Self> {
+        if !bures_mix.is_finite() || !(BURES_MIX_MIN..=BURES_MIX_MAX).contains(&bures_mix) {
+            bail!(
+                "--bures-mix {bures_mix} is outside safe bounds [{BURES_MIX_MIN:.1}, {BURES_MIX_MAX:.1}]"
+            );
+        }
+        self.bures_mix = bures_mix;
+        Ok(self)
     }
 }
 

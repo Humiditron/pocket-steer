@@ -37,10 +37,11 @@ EMOTION_TEXTS: list[tuple[str, str]] = [
 ]
 WORD_COUNTS: dict[str, int] = {axis: len(text.split()) for axis, text in EMOTION_TEXTS}
 
-NEUTRAL_TEMPS = [0.45, 0.50, 0.60]
-EXPRESSIVE_TEMPS = [0.45, 0.60]
-EXPRESSIVE_ALPHA_SCALES = [0.80, 1.00, 1.25]
-EXPRESSIVE_INTENSITY_SCALES = [0.70, 1.00, 1.25]
+NEUTRAL_TEMPS = [0.35, 0.40]
+EXPRESSIVE_TEMPS = [0.35, 0.40]
+EXPRESSIVE_BURES_MIXES = [0.15, 0.25, 0.35, 0.50, 0.65, 0.80]
+EXPRESSIVE_ALPHA_SCALES = [1.00, 1.25]
+EXPRESSIVE_INTENSITY_SCALES = [1.00]
 
 NEUTRAL_PROBES_18M: list[tuple[str, str]] = [
     ("build", "The build finished cleanly and every check came back green."),
@@ -63,12 +64,13 @@ def _build_candidate_grid() -> dict[str, list[dict[str, float]]]:
     for axis, _ in EMOTION_TEXTS:
         if axis == "neutral":
             grid[axis] = [
-                {"temp": t, "hybrid_alpha_scale": 1.00, "intensity_scale": 1.00}
+                {"temp": t, "hybrid_alpha_scale": 1.00, "intensity_scale": 1.00, "bures_mix": 1.00}
                 for t in NEUTRAL_TEMPS
             ]
         else:
             grid[axis] = [
-                {"temp": t, "hybrid_alpha_scale": a, "intensity_scale": i}
+                {"temp": t, "hybrid_alpha_scale": a, "intensity_scale": i, "bures_mix": bm}
+                for bm in EXPRESSIVE_BURES_MIXES
                 for i in EXPRESSIVE_INTENSITY_SCALES
                 for a in EXPRESSIVE_ALPHA_SCALES
                 for t in EXPRESSIVE_TEMPS
@@ -102,7 +104,7 @@ def _annotate_prosody_relative_to_neutral(scored: dict[str, list[dict[str, Any]]
 def _solve_cpsat_100m(
     scored: dict[str, list[dict[str, Any]]],
     max_lufs_spread: float = 1.20,
-    min_mean_alpha_scale: float = 0.95,
+    min_mean_alpha_scale: float = 1.00,
     min_mean_intensity_scale: float = 0.90,
     max_tp_dbtp: float = -1.00,
     pitch_min_st: float = -2.5,
@@ -190,7 +192,7 @@ def _solve_cpsat_100m(
         for axis in axes:
             for ci, c in enumerate(scored[axis]):
                 u_pts = int(round(c["utmos_score"] * 1000))
-                e_pts = int(round(c["ecapa_cos_sim"] * 1500))
+                e_pts = int(round(c["ecapa_cos_sim"] * 2000))
                 penalty = 0
                 if axis != "neutral":
                     st = c["pitch_st"]
@@ -205,7 +207,7 @@ def _solve_cpsat_100m(
                         penalty += int(round((pr - pace_max_ratio) * 2500))
                 obj_terms.append(x[(axis, ci)] * (u_pts + e_pts - penalty))
 
-        model.Maximize(sum(obj_terms) - 2 * spread_expr + alpha_sum_expr + intensity_sum_expr)
+        model.Maximize(sum(obj_terms) - 2 * spread_expr + alpha_sum_expr)
 
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = 5.0
@@ -246,21 +248,23 @@ def run_tune_100m(
     tts_model: str = "100m-v2",
     master_profile: str = GOLDEN_MASTER_PROFILE,
 ) -> Path:
-    """Run one-load 93-clip CP-SAT tuning for 100m-v2 and write `tuning.json`."""
+    """Run one-load CP-SAT tuning for 100m-v2 (unified dual-hybrid) and write `tuning.json`."""
     sweep_dir = work_root / "temp" / f"tune_{profile_slug}"
     sweep_dir.mkdir(parents=True, exist_ok=True)
     grid = _build_candidate_grid()
     text_by_axis = dict(EMOTION_TEXTS)
 
     jobs: list[dict[str, Any]] = []
+
     meta: list[tuple[str, int, dict[str, float], Path]] = []
     for axis, _ in EMOTION_TEXTS:
         for ci, cand in enumerate(grid[axis]):
             t_slug = int(round(cand["temp"] * 100))
             a_slug = int(round(cand["hybrid_alpha_scale"] * 100))
             i_slug = int(round(cand["intensity_scale"] * 100))
+            bm_slug = int(round(cand["bures_mix"] * 100))
             tagged = _make_tagged_text(axis, text_by_axis[axis], cand["intensity_scale"])
-            wav_path = sweep_dir / f"{axis}_t{t_slug:02d}_a{a_slug:03d}_i{i_slug:03d}.wav"
+            wav_path = sweep_dir / f"{axis}_t{t_slug:02d}_a{a_slug:03d}_i{i_slug:03d}_bm{bm_slug:03d}.wav"
             jobs.append(
                 {
                     "out_wav": str(wav_path),
@@ -268,6 +272,7 @@ def run_tune_100m(
                     "steer_mode": "bures",
                     "hybrid_mode": "dual-hybrid",
                     "hybrid_alpha": round(GOLDEN_HYBRID_ALPHA * cand["hybrid_alpha_scale"], 4),
+                    "bures_mix": cand["bures_mix"],
                     "master_profile": master_profile,
                     "temp": cand["temp"],
                     "rng": GOLDEN_RNG,
@@ -294,7 +299,7 @@ def run_tune_100m(
         "--quant",
         "f32",
     ]
-    print(f"  Rendering {len(jobs)} candidate clips ({tts_model}, $0.00 local)...")
+    print(f"  Rendering {len(jobs)} dual-hybrid candidate clips ({tts_model}, $0.00 local)...")
     t0 = time.perf_counter()
     proc = subprocess.run(cmd, cwd=str(work_root), capture_output=True, text=True)
     if proc.returncode != 0:
@@ -314,6 +319,7 @@ def run_tune_100m(
                 "temp": cand["temp"],
                 "hybrid_alpha_scale": cand["hybrid_alpha_scale"],
                 "intensity_scale": cand["intensity_scale"],
+                "bures_mix": cand["bures_mix"],
                 "effective_alpha": round(GOLDEN_HYBRID_ALPHA * cand["hybrid_alpha_scale"], 4),
                 "ecapa_cos_sim": round(float(obj.get("ecapa_cos_sim", 0.0)), 4),
                 "utmos_score": round(float(obj.get("utmos_score", 0.0)), 4),
@@ -331,7 +337,7 @@ def run_tune_100m(
 
     tuning_payload: dict[str, Any] = {
         "_comment": (
-            f"CP-SAT tuned ({solver_info['status']}, {solver_info['solve_ms']} ms) "
+            f"CP-SAT dual-hybrid tuned ({solver_info['status']}, {solver_info['solve_ms']} ms) "
             f"on {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"
         ),
     }
@@ -340,6 +346,7 @@ def run_tune_100m(
         tuning_payload[axis] = {
             "intensity_scale": c["intensity_scale"],
             "hybrid_alpha_scale": c["hybrid_alpha_scale"],
+            "bures_mix": c["bures_mix"],
             "temp": c["temp"],
         }
 
@@ -348,7 +355,7 @@ def run_tune_100m(
     mean_u = float(np.mean([chosen[a]["utmos_score"] for a, _ in EMOTION_TEXTS]))
     mean_e = float(np.mean([chosen[a]["ecapa_cos_sim"] for a, _ in EMOTION_TEXTS]))
     print(
-        f"  PASS [100m-v2 CP-SAT]: UTMOS={mean_u:.3f} ECAPA={mean_e:.4f} "
+        f"  PASS [100m-v2 CP-SAT]: UTMOS={mean_u:.3f} ECAPA_raw={mean_e:.4f} "
         f"LUFS_spread={solver_info['achieved_lufs_spread']:.2f} LU -> {tuning_out.name}"
     )
     return tuning_out
