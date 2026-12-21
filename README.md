@@ -91,6 +91,27 @@ Drop `<out>/voice/` directly into a Word Gremlin skin directory and pack with `w
 
 ---
 
+## Batch Scripts (`build_all.ps1` & `demo_all.ps1`)
+
+For multi-voice workflows staged under `.\assets\*_raw` (e.g. `cybernetic_raw`, `gremlin_raw`, `sourCherry_raw`):
+
+```powershell
+# Build every *_raw folder in .\assets into .\dist\<skin_id>\voice
+# Automatically repairs stale wav_path entries in manifest.jsonl when local WAVs exist
+.\build_all.ps1
+
+# Optional flags: rebuild Rust runtime first, or filter to specific voices
+.\build_all.ps1 -BuildRust -Only cybernetic,gremlin
+
+# Synthesize all 11 emotes per built pack under .\dist -> .\demo_clips\<name>\<axis>.wav
+.\demo_all.ps1 -NoPlay
+
+# Filter to specific distros and play each clip back
+.\demo_all.ps1 -Only cybernetic,gremlin,sourcherry
+```
+
+---
+
 ## Contributors
 - **Humiditron**
 - **Antigravity (Google DeepMind)**
