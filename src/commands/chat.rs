@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       chat.rs                             ||
 ||  Abstract:   Live Gemini chat + audio playback.  ||
-||  Date:       12/17/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -13,19 +13,28 @@
 //! prompt caching, and live speaker playback via `rodio`.
 
 use std::fs::OpenOptions;
-use std::io::Write;
+use std::io::Write as _;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
+use rodio::OutputStream;
+use rodio::Sink;
 use rodio::buffer::SamplesBuffer;
-use rodio::{OutputStream, Sink};
-
 use xn::BackendQ;
 
-use crate::assets::{load_tts_only, CpuF32, CpuQ80, QuantMode, RngConfig};
+use crate::assets::CpuF32;
+use crate::assets::CpuQ80;
+use crate::assets::QuantMode;
+use crate::assets::RngConfig;
+use crate::assets::load_tts_only;
 use crate::audio::MasterProfile;
-use crate::config::{ModelSpec, SAMPLE_RATE};
+use crate::config::ModelSpec;
+use crate::config::SAMPLE_RATE;
 use crate::hybrid::HybridRuntimeConfig;
-use crate::skin::{LoadedSkin, PromptCache, SteerMode};
+use crate::skin::LoadedSkin;
+use crate::skin::PromptCache;
+use crate::skin::SteerMode;
 use crate::synth::synth_tagged_streaming;
 
 /// Runs the interactive `chat` subcommand with live speaker playback.
@@ -239,14 +248,13 @@ fn load_gemini_api_key(key_file: Option<&str>) -> Result<String> {
         }
     }
     for default_file in ["gemini_api_key.txt", "gemini-api-key.txt"] {
-        if let Ok(raw) = std::fs::read_to_string(default_file) {
-            if let Some(key) = raw
+        if let Ok(raw) = std::fs::read_to_string(default_file)
+            && let Some(key) = raw
                 .lines()
                 .map(str::trim)
                 .find(|l| !l.is_empty() && !l.starts_with('#'))
-            {
-                return Ok(key.to_string());
-            }
+        {
+            return Ok(key.to_string());
         }
     }
     if let Ok(key) = std::env::var("GEMINI_API_KEY") {
@@ -255,7 +263,10 @@ fn load_gemini_api_key(key_file: Option<&str>) -> Result<String> {
             return Ok(clean);
         }
     }
-    bail!("Provide --key-file <path>, place gemini_api_key.txt / gemini-api-key.txt in repo root, or set GEMINI_API_KEY")
+    bail!(
+        "Provide --key-file <path>, place gemini_api_key.txt / gemini-api-key.txt in repo root, \
+         or set GEMINI_API_KEY"
+    )
 }
 
 fn call_gemini_chat(
@@ -265,7 +276,8 @@ fn call_gemini_chat(
     history: &[serde_json::Value],
 ) -> Result<String> {
     let url = format!(
-        "https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={api_key}"
+        "https://generativelanguage.googleapis.com/v1beta/models/\
+         {model_id}:generateContent?key={api_key}"
     );
     let body = serde_json::json!({
         "system_instruction": {

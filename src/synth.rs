@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       synth.rs                            ||
 ||  Abstract:   Flow LM synthesis & tagged streams. ||
-||  Date:       12/17/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -15,24 +15,39 @@
 use std::path::Path;
 use std::time::Instant;
 
-use anyhow::{bail, Result};
-use ptts::tts_model::{TTSModel, TTSState};
-use xn::{BackendQ, Tensor};
+use anyhow::Result;
+use anyhow::bail;
+use ptts::tts_model::TTSModel;
+use ptts::tts_model::TTSState;
+use xn::BackendQ;
+use xn::Tensor;
 
-use crate::assets::{CpuNoiseRng, RngConfig};
-use crate::audio::{polish_playback_segment_with_profile, write_wav_direct, MasterProfile};
-use crate::config::{
-    blend_hybrid_alpha_scale, blend_mood_pause_ms, emotion_default_temp, SAMPLE_RATE,
-};
-use crate::hybrid::{
-    apply_hidden_hook, step_envelope, ActiveHiddenNudge, HybridMode, HybridRuntimeConfig,
-    ALPHA_MAX, ALPHA_MIN,
-};
-use crate::skin::{mix_to_sliders, LoadedSkin, PromptCache, SteerMode};
-use crate::tags::{
-    canonical_emotion, parse_tagged_stream, prepare_text_for_tts, split_inner_clauses,
-    ClauseBreak, EmotionWeight,
-};
+use crate::assets::CpuNoiseRng;
+use crate::assets::RngConfig;
+use crate::audio::MasterProfile;
+use crate::audio::polish_playback_segment_with_profile;
+use crate::audio::write_wav_direct;
+use crate::config::SAMPLE_RATE;
+use crate::config::blend_hybrid_alpha_scale;
+use crate::config::blend_mood_pause_ms;
+use crate::config::emotion_default_temp;
+use crate::hybrid::ALPHA_MAX;
+use crate::hybrid::ALPHA_MIN;
+use crate::hybrid::ActiveHiddenNudge;
+use crate::hybrid::HybridMode;
+use crate::hybrid::HybridRuntimeConfig;
+use crate::hybrid::apply_hidden_hook;
+use crate::hybrid::step_envelope;
+use crate::skin::LoadedSkin;
+use crate::skin::PromptCache;
+use crate::skin::SteerMode;
+use crate::skin::mix_to_sliders;
+use crate::tags::ClauseBreak;
+use crate::tags::EmotionWeight;
+use crate::tags::canonical_emotion;
+use crate::tags::parse_tagged_stream;
+use crate::tags::prepare_text_for_tts;
+use crate::tags::split_inner_clauses;
 
 /// Maximum queued Mimi latents decoded together in one batched call.
 pub const MIMI_DECODE_BATCH: usize = 16;
@@ -617,7 +632,9 @@ where
             format!(" | inner={joined}")
         };
         println!(
-            "  seg {:02} | {:<4} | {:<32} ({:<16}) | T={eff_temp:.2} | gen={total_gen_frames:02}f ({elapsed_ms}ms) | pk {pk_in:.2}->{pk_out:.2} GR={gr_db:+.1}dB | pace={:.0}ms/w{clause_note}",
+            "  seg {:02} | {:<4} | {:<32} ({:<16}) | T={eff_temp:.2} | \
+             gen={total_gen_frames:02}f ({elapsed_ms}ms) | pk {pk_in:.2}->{pk_out:.2} \
+             GR={gr_db:+.1}dB | pace={:.0}ms/w{clause_note}",
             idx + 1,
             if is_hit { "HIT" } else { "MISS" },
             label,

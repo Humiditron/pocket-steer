@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       main.rs                             ||
 ||  Abstract:   CLI entry point and dispatch.       ||
-||  Date:       12/17/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -17,25 +17,43 @@
 //! per-emotion temperature, mood-aware pauses, in-RAM prompt caching, and live
 //! speaker playback.
 
-use anyhow::{bail, Context, Result};
-use rand::RngCore;
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
+use rand::RngCore as _;
 
-use crate::assets::{
-    QuantMode, RngBackend, RngConfig, DEFAULT_NOISE_CLAMP, DEFAULT_RNG_SEED,
-    DEFAULT_SPHERICAL_MAX_NORM,
-};
+use crate::assets::DEFAULT_NOISE_CLAMP;
+use crate::assets::DEFAULT_RNG_SEED;
+use crate::assets::DEFAULT_SPHERICAL_MAX_NORM;
+use crate::assets::QuantMode;
+use crate::assets::RngBackend;
+use crate::assets::RngConfig;
 use crate::audio::MasterProfile;
-use crate::commands::{
-    cmd_chat, cmd_demo_ab, cmd_demo_all, cmd_extract, cmd_extract_hidden, cmd_speak,
-    cmd_speak_batch, cmd_speak_raw, cmd_speak_tags, cmd_synth,
-};
-use crate::config::{
-    ModelSpec, DEFAULT_CHAT_LOG, DEFAULT_CHAT_MODEL, DEFAULT_MANIFEST, DEFAULT_MIX_GAIN,
-    DEFAULT_PREP_PACE, DEFAULT_PROFILE, DEFAULT_TEMPLATE_FILE, DEFAULT_TTS_MODEL, IN_DIM,
-};
-use crate::hybrid::{
-    HybridMode, HybridRuntimeConfig, ModelProfile, ALPHA_NOMINAL, BURES_MIX_DEFAULT,
-};
+use crate::commands::cmd_chat;
+use crate::commands::cmd_demo_ab;
+use crate::commands::cmd_demo_all;
+use crate::commands::cmd_extract;
+use crate::commands::cmd_extract_hidden;
+use crate::commands::cmd_speak;
+use crate::commands::cmd_speak_batch;
+use crate::commands::cmd_speak_raw;
+use crate::commands::cmd_speak_tags;
+use crate::commands::cmd_synth;
+use crate::config::DEFAULT_CHAT_LOG;
+use crate::config::DEFAULT_CHAT_MODEL;
+use crate::config::DEFAULT_MANIFEST;
+use crate::config::DEFAULT_MIX_GAIN;
+use crate::config::DEFAULT_PREP_PACE;
+use crate::config::DEFAULT_PROFILE;
+use crate::config::DEFAULT_TEMPLATE_FILE;
+use crate::config::DEFAULT_TTS_MODEL;
+use crate::config::IN_DIM;
+use crate::config::ModelSpec;
+use crate::hybrid::ALPHA_NOMINAL;
+use crate::hybrid::BURES_MIX_DEFAULT;
+use crate::hybrid::HybridMode;
+use crate::hybrid::HybridRuntimeConfig;
+use crate::hybrid::ModelProfile;
 use crate::skin::SteerMode;
 
 mod assets;
@@ -127,44 +145,81 @@ fn print_usage() {
     println!();
     println!("Global Flags:");
     println!(
-        "  --profile <name>                                     (alias: --voice, default: sourcherry)"
+        "  --profile <name>                                     \
+         (alias: --voice, default: sourcherry)"
     );
     println!("  --tts-model <100m|100m-v2|100m-rl|18m-base|18m-refl> (default: 100m)");
-    println!("  --quant <f32|q80>                                    (default: q80 for chat, f32 otherwise)");
+    println!(
+        "  --quant <f32|q80>                                    \
+         (default: q80 for chat, f32 otherwise)"
+    );
     println!("  --steer-mode <bures|coral|tangent-zca|adain|mlp>     (default: bures)");
     println!("  --hybrid-mode <seed-only|nudge-only|dual-hybrid>     (default: seed-only)");
     println!(
         "  --hybrid-alpha <0.0..1.2>                            (default: {ALPHA_NOMINAL:.2})"
     );
     println!(
-        "  --bures-mix <0.0..1.0>                               (default: {BURES_MIX_DEFAULT:.2}, damp dual-hybrid prompt toward neutral)"
+        "  --bures-mix <0.0..1.0>                               \
+         (default: {BURES_MIX_DEFAULT:.2}, damp dual-hybrid prompt toward neutral)"
     );
     println!(
-        "  --hook-layer <idx>                                   (100m: 2..=4 def 3; 18m: 3..=5 def 4)"
+        "  --hook-layer <idx>                                   \
+         (100m: 2..=4 def 3; 18m: 3..=5 def 4)"
     );
     println!(
-        "  --master-profile <post-gen-tts|raw-clone|pre-extract|spoken-word|broadcast-vo|music-lead> (default: post-gen-tts)"
+        "  --master-profile <post-gen-tts|raw-clone|pre-extract|\
+         spoken-word|broadcast-vo|music-lead> (default: post-gen-tts)"
     );
     println!("  --rng <pcg32|legacy>                                 (default: pcg32)");
     println!("  --seed <u64|random>                                  (default: 42)");
     println!("  --noise-clamp <f32>                                  (default: 0.0, 0 disables)");
-    println!("  --rng-norm-cap <f32>                                 (default: 7.2, 0 disables 32-D cap)");
+    println!(
+        "  --rng-norm-cap <f32>                                 \
+         (default: 7.2, 0 disables 32-D cap)"
+    );
     println!();
     println!("Commands:");
     println!(
-        "  extract [manifest.jsonl] [--master <wav>]              Build <profile>_<model>.safetensors (prep pace: {DEFAULT_PREP_PACE:.2}x)"
+        "  extract [manifest.jsonl] [--master <wav>]              \
+         Build <profile>_<model>.safetensors (prep pace: {DEFAULT_PREP_PACE:.2}x)"
     );
     println!(
-        "  extract-hidden [manifest.jsonl] [--steps 8] [--probes 8] [--temp 0.45] [--quant f32|q80] Capture Flow LM hidden states -> <profile>_hidden_<model>.safetensors"
+        "  extract-hidden [manifest.jsonl] [--steps 8] [--probes 8] [--temp 0.45] \
+         [--quant f32|q80] Capture Flow LM hidden states -> \
+         <profile>_hidden_<model>.safetensors"
     );
-    println!("  chat --key-file <file> [--model gemini-3.5-flash-lite] Live Gemini chat + speaker playback + RAM cache");
-    println!("  speak-tags <out.wav> \"[<sarcastic 70%, amused 30%>]\"   Speak single or mixed tagged LLM stream");
-    println!("  speak-batch <jobs.jsonl> [--gain f] [--temp f]         Render JSONL batch with one model load + KV cache");
-    println!("  demo-all [--gain f] [--temp f]                         Render carrier, expressive, stream, & mix demos");
-    println!("  demo-ab [--gain f] [--temp f]                          A/B compare 100m, 18m-base, & 18m-refl skins");
-    println!("  speak-raw <out.wav> <ref.wav> \"<text>\" [--temp f]      Ground-truth synthesis from a single WAV");
-    println!("  speak <out.wav> \"<text>\" <11 ints 0..255>              Synthesize from an 11-axis slider vector");
-    println!("  synth <out.safetensors> <11 ints 0..255>               Export Pocket TTS KV-cache voice state");
+    println!(
+        "  chat --key-file <file> [--model gemini-3.5-flash-lite] \
+         Live Gemini chat + speaker playback + RAM cache"
+    );
+    println!(
+        "  speak-tags <out.wav> \"[<sarcastic 70%, amused 30%>]\"   \
+         Speak single or mixed tagged LLM stream"
+    );
+    println!(
+        "  speak-batch <jobs.jsonl> [--gain f] [--temp f]         \
+         Render JSONL batch with one model load + KV cache"
+    );
+    println!(
+        "  demo-all [--gain f] [--temp f]                         \
+         Render carrier, expressive, stream, & mix demos"
+    );
+    println!(
+        "  demo-ab [--gain f] [--temp f]                          \
+         A/B compare 100m, 18m-base, & 18m-refl skins"
+    );
+    println!(
+        "  speak-raw <out.wav> <ref.wav> \"<text>\" [--temp f]      \
+         Ground-truth synthesis from a single WAV"
+    );
+    println!(
+        "  speak <out.wav> \"<text>\" <11 ints 0..255>              \
+         Synthesize from an 11-axis slider vector"
+    );
+    println!(
+        "  synth <out.safetensors> <11 ints 0..255>               \
+         Export Pocket TTS KV-cache voice state"
+    );
 }
 
 fn main() -> Result<()> {
@@ -264,7 +319,10 @@ fn main() -> Result<()> {
         }
         Some("speak-tags") => {
             let out_wav = args.get(2).context(
-                "Usage: speak-tags <out.wav> \"[<sarcastic 70%, amused 30%> \\\"Sure.\\\"]\" [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80] [--steer-mode bures|coral|tangent-zca|adain|mlp] [--hybrid-mode seed-only|nudge-only|dual-hybrid]",
+                "Usage: speak-tags <out.wav> \"[<sarcastic 70%, amused 30%> \\\"Sure.\\\"]\" \
+                 [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80] \
+                 [--steer-mode bures|coral|tangent-zca|adain|mlp] \
+                 [--hybrid-mode seed-only|nudge-only|dual-hybrid]",
             )?;
             let tagged = args.get(3).context("Missing tagged text string")?;
             let gain = parse_opt_f32_flag(&args[4..], "--gain")?.unwrap_or(DEFAULT_MIX_GAIN);
@@ -285,7 +343,9 @@ fn main() -> Result<()> {
         }
         Some("speak-batch") => {
             let jobs_jsonl = args.get(2).context(
-                "Usage: speak-batch <jobs.jsonl> [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80] [--gain f] [--temp f]",
+                "Usage: speak-batch <jobs.jsonl> \
+                 [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] \
+                 [--quant f32|q80] [--gain f] [--temp f]",
             )?;
             let gain = parse_opt_f32_flag(&args[3..], "--gain")?.unwrap_or(DEFAULT_MIX_GAIN);
             let temp = parse_opt_f32_flag(&args[3..], "--temp")?;
@@ -304,7 +364,9 @@ fn main() -> Result<()> {
         }
         Some("speak-raw") => {
             let out_wav = args.get(2).context(
-                "Usage: speak-raw <out.wav> <ref.wav> \"<text>\" [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80] [--temp f]",
+                "Usage: speak-raw <out.wav> <ref.wav> \"<text>\" \
+                 [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] \
+                 [--quant f32|q80] [--temp f]",
             )?;
             let ref_wav = args.get(3).context("Missing reference WAV path")?;
             let text = args.get(4).context("Missing text string")?;
@@ -323,7 +385,8 @@ fn main() -> Result<()> {
         }
         Some("speak") => {
             let out_wav = args.get(2).context(
-                "Usage: speak <out.wav> \"<text>\" <11 ints 0..255> [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80]",
+                "Usage: speak <out.wav> \"<text>\" <11 ints 0..255> \
+                 [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80]",
             )?;
             let text = args.get(3).context("Missing text string")?;
             if args.len() < 4 + IN_DIM {
@@ -355,7 +418,8 @@ fn main() -> Result<()> {
         }
         Some("synth") => {
             let out_path = args.get(2).context(
-                "Usage: synth <out.safetensors> <11 ints 0..255> [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80]",
+                "Usage: synth <out.safetensors> <11 ints 0..255> \
+                 [--tts-model 100m|100m-v2|100m-rl|18m-base|18m-refl] [--quant f32|q80]",
             )?;
             if args.len() < 3 + IN_DIM {
                 bail!("Expected {IN_DIM} slider values (0..255)");

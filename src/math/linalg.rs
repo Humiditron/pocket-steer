@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       linalg.rs                           ||
 ||  Abstract:   Jacobi eigen, SPD power, thin SVD.  ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -12,7 +12,8 @@
 //! Pure-Rust `f64` dense symmetric eigensolver, SPD matrix powers, orthonormal
 //! subspace construction, and exact low-rank + ridge covariance factorization.
 
-use anyhow::{bail, Result};
+use anyhow::Result;
+use anyhow::bail;
 
 /// Exact linear projection pair between pre-projection Mimi speaker latents
 /// `z_t in R^{latent_dim}` and ambient Flow LM prompt embeddings

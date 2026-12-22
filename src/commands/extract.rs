@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       extract.rs                          ||
 ||  Abstract:   Voice skin extraction & timbre lock.||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -16,25 +16,41 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use anyhow::{bail, Result};
+use anyhow::Result;
+use anyhow::bail;
 use bytemuck::cast_slice;
 use ptts::tts_model::MimiEnc;
 use safetensors::serialize_to_file;
-use safetensors::tensor::{Dtype, TensorView};
-use xn::{BackendQ, Tensor};
+use safetensors::tensor::Dtype;
+use safetensors::tensor::TensorView;
+use xn::BackendQ;
+use xn::Tensor;
 
-use crate::assets::{
-    fetch_cached_assets, load_speaker_proj_weight, load_tts_and_encoder, load_vb, CpuF32,
-    CpuNoiseRng, CpuQ80, QuantMode,
-};
-use crate::audio::{read_wav_mono_24k_prompt, score_anchor_candidate, trim_anchor_frames};
-use crate::config::{ModelSpec, IN_DIM, MASTER_TIMBRE_PULL, MAX_ANCHOR_FRAMES, PROMPT_FRAMES_NOM};
+use crate::assets::CpuF32;
+use crate::assets::CpuNoiseRng;
+use crate::assets::CpuQ80;
+use crate::assets::QuantMode;
+use crate::assets::RngConfig;
+use crate::assets::fetch_cached_assets;
+use crate::assets::load_speaker_proj_weight;
+use crate::assets::load_tts_and_encoder;
+use crate::assets::load_vb;
+use crate::audio::read_wav_mono_24k_prompt;
+use crate::audio::score_anchor_candidate;
+use crate::audio::trim_anchor_frames;
+use crate::config::IN_DIM;
+use crate::config::MASTER_TIMBRE_PULL;
+use crate::config::MAX_ANCHOR_FRAMES;
+use crate::config::ModelSpec;
+use crate::config::PROMPT_FRAMES_NOM;
 use crate::hybrid::ModelProfile;
 use crate::math::pull_toward_master_riemannian;
-use crate::skin::{
-    bucket_key, compute_anchor_moments, load_anchor_overrides, load_manifest, pad_emotion_vec,
-    AnchorMeta,
-};
+use crate::skin::AnchorMeta;
+use crate::skin::bucket_key;
+use crate::skin::compute_anchor_moments;
+use crate::skin::load_anchor_overrides;
+use crate::skin::load_manifest;
+use crate::skin::pad_emotion_vec;
 use crate::tags::prepare_text_for_tts;
 
 const HIDDEN_PROBE_SENTENCES: [&str; 8] = [
@@ -215,7 +231,8 @@ pub fn cmd_extract(spec: &ModelSpec, manifest_path: &str, master_wav: Option<&st
         match best_per_bucket.get(bucket) {
             Some(sel) if sel.id == *wanted_id => {}
             _ => bail!(
-                "Manual override in {anchors_path} requested '{wanted_id}' for bucket '{bucket}', but it was not found in {manifest_path}"
+                "Manual override in {anchors_path} requested '{wanted_id}' for bucket '{bucket}', \
+                 but it was not found in {manifest_path}"
             ),
         }
     }
@@ -309,10 +326,10 @@ pub fn cmd_extract(spec: &ModelSpec, manifest_path: &str, master_wav: Option<&st
         );
     }
     let dataset_file = spec.dataset_file();
-    if let Some(parent) = Path::new(&dataset_file).parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = Path::new(&dataset_file).parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
     }
     serialize_to_file(&ds_tensors, None, Path::new(&dataset_file))?;
 
@@ -352,7 +369,8 @@ pub fn cmd_extract(spec: &ModelSpec, manifest_path: &str, master_wav: Option<&st
 
     let skin_mb = std::fs::metadata(&skin_file)?.len() as f64 / (1024.0 * 1024.0);
     println!(
-        "\nPASS: Wrote {skin_file} ({k} anchors, {total_anchor_frames}f x {emb_dim}d, {skin_mb:.2} MB)."
+        "\nPASS: Wrote {skin_file} ({k} anchors, {total_anchor_frames}f x {emb_dim}d, \
+         {skin_mb:.2} MB)."
     );
     Ok(())
 }
@@ -430,7 +448,8 @@ fn cmd_extract_hidden_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     println!("Loading {manifest_path} for Flow LM hidden-state capture...");
     let rows = load_manifest(manifest_path)?;
     println!(
-        "Found {} clips. Loading {} TTSModel + MimiEnc (quant={}, num_layers={num_layers}, d_model={d_model}, steps={steps}, probes={probes}, T={temperature:.2})...",
+        "Found {} clips. Loading {} TTSModel + MimiEnc (quant={}, num_layers={num_layers}, \
+         d_model={d_model}, steps={steps}, probes={probes}, T={temperature:.2})...",
         rows.len(),
         spec.label,
         quant.as_str()
@@ -469,7 +488,7 @@ fn cmd_extract_hidden_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
             let mut rng = CpuNoiseRng::new(
                 42_u64.wrapping_add(probe_idx as u64),
                 temperature,
-                crate::assets::RngConfig::default(),
+                RngConfig::default(),
             );
             let mut prev_lat: Option<Tensor<f32, xn::CpuDevice>> = None;
 
@@ -535,10 +554,10 @@ fn cmd_extract_hidden_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
         TensorView::new(Dtype::U8, vec![n], &carrier_all)?,
     );
     let hidden_file = spec.hidden_file();
-    if let Some(parent) = Path::new(&hidden_file).parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = Path::new(&hidden_file).parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
     }
     serialize_to_file(&tensors, None, Path::new(&hidden_file))?;
     let mb = std::fs::metadata(&hidden_file)?.len() as f64 / (1024.0 * 1024.0);

@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       bures.rs                            ||
 ||  Abstract:   Gaussian Wasserstein-2 barycenter.  ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -18,7 +18,9 @@
 //! ($r \le \sum T_i \ll D$), and applies the exact Gaussian Monge optimal
 //! transport map to the primary anchor's frames.
 
-use crate::math::linalg::{matmul, orthonormal_basis_from_rows, spd_matrix_power};
+use crate::math::linalg::matmul;
+use crate::math::linalg::orthonormal_basis_from_rows;
+use crate::math::linalg::spd_matrix_power;
 
 /// Read-only view of a single multi-frame voice prompt distribution.
 pub struct PromptDistView<'a> {

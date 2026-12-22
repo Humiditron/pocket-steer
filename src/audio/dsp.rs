@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       dsp.rs                              ||
 ||  Abstract:   SPEC-DSP-ORCH-001 10-slot DSP.      ||
-||  Date:       12/17/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -24,12 +24,18 @@
 //! - **S8:** ITU-R BS.1770-4 K-weighted integrated loudness meter & calibration trim
 //! - **S9:** `4x` monotonic-deque lookahead true-peak limiter (after `2x` decimation back to `24 kHz`) + smooth edge fades
 
-use std::collections::{HashMap, VecDeque};
-use std::f64::consts::{PI, SQRT_2};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::HashMap;
+use std::collections::VecDeque;
+use std::f64::consts::PI;
+use std::f64::consts::SQRT_2;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::OnceLock;
 
-use anyhow::{bail, Result};
-use rand_distr::{Distribution, StandardNormal};
+use anyhow::Result;
+use anyhow::bail;
+use rand_distr::Distribution as _;
+use rand_distr::StandardNormal;
 
 use crate::assets::Pcg32;
 
@@ -74,7 +80,8 @@ impl MasterProfile {
             "music-lead" | "music_lead" | "music" => Ok(Self::MusicLead),
             "raw-clone" | "raw_clone" | "raw" | "clone" | "transparent" => Ok(Self::RawClone),
             other => bail!(
-                "Unknown --master-profile '{other}'. Expected: post-gen-tts (default), raw-clone, pre-extract, spoken-word, broadcast-vo, music-lead"
+                "Unknown --master-profile '{other}'. Expected: post-gen-tts (default), \
+                 raw-clone, pre-extract, spoken-word, broadcast-vo, music-lead"
             ),
         }
     }
@@ -533,10 +540,10 @@ fn cached_sinc_fir_kernel(factor: usize, half_lobes: usize) -> Arc<[f64]> {
     static KERNEL_CACHE: OnceLock<SincKernelCache> = OnceLock::new();
     let cache = KERNEL_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let key = (factor, half_lobes);
-    if let Ok(guard) = cache.lock() {
-        if let Some(existing) = guard.get(&key) {
-            return Arc::clone(existing);
-        }
+    if let Ok(guard) = cache.lock()
+        && let Some(existing) = guard.get(&key)
+    {
+        return Arc::clone(existing);
     }
     let half = factor * half_lobes;
     let len = 2 * half + 1;
@@ -815,10 +822,10 @@ fn stage7_air_and_ir(x: &[f64], fs: usize, cfg: &OrchConfig) -> Vec<f64> {
 fn cached_micro_ambience_ir(fs: usize) -> Arc<[f64]> {
     static IR_CACHE: OnceLock<Mutex<HashMap<usize, Arc<[f64]>>>> = OnceLock::new();
     let cache = IR_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Ok(guard) = cache.lock() {
-        if let Some(existing) = guard.get(&fs) {
-            return Arc::clone(existing);
-        }
+    if let Ok(guard) = cache.lock()
+        && let Some(existing) = guard.get(&fs)
+    {
+        return Arc::clone(existing);
     }
     let ir_len = ((0.018 * fs as f64).round() as usize).max(2);
     let mut ir = vec![0.0_f64; ir_len];

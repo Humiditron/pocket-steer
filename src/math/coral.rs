@@ -92,7 +92,7 @@ mod tests {
     fn coral_matches_target_cross_channel_correlation() {
         let dim = 4;
         let n_frames = 12; // 10 active frames + 2 trailing pause frames
-                           // Source: uncorrelated channels 0 and 1.
+        // Source: uncorrelated channels 0 and 1.
         let mut src = vec![0.0_f32; n_frames * dim];
         // Target: strongly correlated channels 0 and 1.
         let mut tgt = vec![0.0_f32; n_frames * dim];

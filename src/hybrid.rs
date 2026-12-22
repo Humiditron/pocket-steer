@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       hybrid.rs                           ||
 ||  Abstract:   SPEC-TTS-HYBRID-001 dual-mode core. ||
-||  Date:       12/18/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -17,10 +17,13 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
 use safetensors::SafeTensors;
 
-use crate::config::{ModelKind, IN_DIM};
+use crate::config::IN_DIM;
+use crate::config::ModelKind;
 
 const LAYER_NORM_EPS: f32 = 1e-5;
 const NORM_EPS: f32 = 1e-8;
@@ -127,7 +130,8 @@ impl HybridMode {
             "nudge-only" | "nudge_only" | "nudge" => Ok(Self::NudgeOnly),
             "dual-hybrid" | "dual_hybrid" | "dual" | "hybrid" => Ok(Self::DualHybrid),
             other => bail!(
-                "Unknown --hybrid-mode '{other}'. Expected one of: seed-only (default), nudge-only, dual-hybrid"
+                "Unknown --hybrid-mode '{other}'. Expected one of: \
+                 seed-only (default), nudge-only, dual-hybrid"
             ),
         }
     }
@@ -199,7 +203,8 @@ impl HybridRuntimeConfig {
     pub fn with_bures_mix(mut self, bures_mix: f32) -> Result<Self> {
         if !bures_mix.is_finite() || !(BURES_MIX_MIN..=BURES_MIX_MAX).contains(&bures_mix) {
             bail!(
-                "--bures-mix {bures_mix} is outside safe bounds [{BURES_MIX_MIN:.1}, {BURES_MIX_MAX:.1}]"
+                "--bures-mix {bures_mix} is outside safe bounds \
+                 [{BURES_MIX_MIN:.1}, {BURES_MIX_MAX:.1}]"
             );
         }
         self.bures_mix = bures_mix;
@@ -365,12 +370,12 @@ impl HeadBMlp {
         }
 
         let mut hook_layer = None;
-        if let Ok(t) = st.tensor("head_b.hook_layer") {
-            if let Some(first) = t.data().as_chunks::<8>().0.first() {
-                let layer = i64::from_le_bytes(*first) as usize;
-                profile.validate_hook_layer(layer)?;
-                hook_layer = Some(layer);
-            }
+        if let Ok(t) = st.tensor("head_b.hook_layer")
+            && let Some(first) = t.data().as_chunks::<8>().0.first()
+        {
+            let layer = i64::from_le_bytes(*first) as usize;
+            profile.validate_hook_layer(layer)?;
+            hook_layer = Some(layer);
         }
 
         let norm_max = if let Ok((vals, _)) = read_f32_tensor(&st, "head_b.mood_norm_max") {

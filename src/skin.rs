@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       skin.rs                             ||
 ||  Abstract:   Voice skin, steering, prompt cache. ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -15,24 +15,45 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::BufRead as _;
+use std::io::BufReader;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use anyhow::{bail, Context, Result};
-use ptts::tts_model::{TTSModel, TTSState};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
+use ptts::tts_model::TTSModel;
+use ptts::tts_model::TTSState;
 use safetensors::SafeTensors;
-use serde::{Deserialize, Serialize};
-use xn::{BackendQ, Tensor};
+use serde::Deserialize;
+use serde::Serialize;
+use xn::BackendQ;
+use xn::Tensor;
 
-use crate::config::{emotion_intensity_scale, ModelSpec, DEFAULT_VAR_GAIN, EMOTION_AXES, IN_DIM};
-use crate::hybrid::{HeadBMlp, HybridRuntimeConfig, ModelProfile};
-use crate::math::{
-    bures_barycenter_steer, coral_align_frames, effective_convex_weights, frechet_mean_sphere,
-    normalize_unit, spherical_exp, spherical_log, PromptDistView, SpeakerSubspace, ThinCovFactor,
-};
+use crate::config::DEFAULT_VAR_GAIN;
+use crate::config::EMOTION_AXES;
+use crate::config::IN_DIM;
+use crate::config::ModelSpec;
+use crate::config::emotion_intensity_scale;
+use crate::config::load_voice_tuning;
+use crate::hybrid::HeadBMlp;
+use crate::hybrid::HybridRuntimeConfig;
+use crate::hybrid::ModelProfile;
+use crate::math::PromptDistView;
+use crate::math::SpeakerSubspace;
+use crate::math::ThinCovFactor;
+use crate::math::bures_barycenter_steer;
+use crate::math::coral_align_frames;
+use crate::math::effective_convex_weights;
+use crate::math::frechet_mean_sphere;
+use crate::math::normalize_unit;
+use crate::math::spherical_exp;
+use crate::math::spherical_log;
 use crate::mlp::EmotionDeltaMlp;
-use crate::tags::{canonical_emotion, percent_to_tier, EmotionWeight};
+use crate::tags::EmotionWeight;
+use crate::tags::canonical_emotion;
+use crate::tags::percent_to_tier;
 
 /// Steering algorithm used when mixing multiple emotions or slider weights.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -66,7 +87,8 @@ impl SteerMode {
             "adain" | "legacy" | "legacy-adain" => Ok(Self::Adain),
             "mlp" | "delta-mlp" | "pca-mlp" => Ok(Self::Mlp),
             other => bail!(
-                "Unknown --steer-mode '{other}'. Expected one of: bures (default), coral, tangent-zca, adain, mlp"
+                "Unknown --steer-mode '{other}'. Expected one of: \
+                 bures (default), coral, tangent-zca, adain, mlp"
             ),
         }
     }
@@ -376,7 +398,7 @@ impl LoadedSkin {
     /// embedding dimension for `spec`.
     pub fn load(spec: &ModelSpec) -> Result<Self> {
         let tuning_file = spec.tuning_file();
-        let n_tuning = crate::config::load_voice_tuning(Path::new(&tuning_file))?;
+        let n_tuning = load_voice_tuning(Path::new(&tuning_file))?;
         if n_tuning > 0 {
             println!("Loaded {n_tuning} emotion tuning override(s) from {tuning_file}.");
         }
@@ -437,13 +459,15 @@ impl LoadedSkin {
                 let latent_dim = spec.latent_dim();
                 if w_shape != [emb_dim, latent_dim] {
                     bail!(
-                        "Skin {skin_file} has speaker_proj_weight shape {w_shape:?}, expected [{emb_dim}, {latent_dim}]"
+                        "Skin {skin_file} has speaker_proj_weight shape {w_shape:?}, \
+                         expected [{emb_dim}, {latent_dim}]"
                     );
                 }
                 Some(SpeakerSubspace::from_weight(&w_spk, emb_dim, latent_dim)?)
             } else {
                 println!(
-                    "NOTE: Skin {skin_file} predates P0 latent-subspace metadata; re-run `extract` to enable exact {}-D steering.",
+                    "NOTE: Skin {skin_file} predates P0 latent-subspace metadata; \
+                     re-run `extract` to enable exact {}-D steering.",
                     spec.latent_dim()
                 );
                 None
@@ -486,7 +510,8 @@ impl LoadedSkin {
     pub fn predict_head_b_mood(&self, sliders: &[u8; IN_DIM]) -> Result<Vec<f32>> {
         let head = self.head_b.as_ref().with_context(|| {
             format!(
-                "Head B checkpoint '{}' not found. Run `extract-hidden` and `train_emotion_hybrid.py` before using --hybrid-mode nudge-only/dual-hybrid",
+                "Head B checkpoint '{}' not found. Run `extract-hidden` and \
+                 `train_emotion_hybrid.py` before using --hybrid-mode nudge-only/dual-hybrid",
                 self.hybrid_file
             )
         })?;
@@ -707,19 +732,21 @@ impl LoadedSkin {
         if hybrid_cfg.mode.uses_head_b() {
             let head = self.head_b.as_ref().with_context(|| {
                 format!(
-                    "Head B checkpoint '{}' not found. Run `extract-hidden` and `train-hybrid` before using --hybrid-mode {}",
+                    "Head B checkpoint '{}' not found. Run `extract-hidden` and `train-hybrid` \
+                     before using --hybrid-mode {}",
                     self.hybrid_file,
                     hybrid_cfg.mode.as_str()
                 )
             })?;
-            if let Some(ckpt_layer) = head.hook_layer() {
-                if ckpt_layer != hybrid_cfg.hook_layer {
-                    bail!(
-                        "Head B checkpoint '{}' was trained for hook layer {ckpt_layer}, but --hook-layer {} was requested",
-                        self.hybrid_file,
-                        hybrid_cfg.hook_layer
-                    );
-                }
+            if let Some(ckpt_layer) = head.hook_layer()
+                && ckpt_layer != hybrid_cfg.hook_layer
+            {
+                bail!(
+                    "Head B checkpoint '{}' was trained for hook layer {ckpt_layer}, \
+                         but --hook-layer {} was requested",
+                    self.hybrid_file,
+                    hybrid_cfg.hook_layer
+                );
             }
         }
         Ok(())
@@ -728,7 +755,8 @@ impl LoadedSkin {
     fn steer_mlp_sliders(&self, sliders: &[u8; IN_DIM]) -> Result<SteeredResult> {
         let mlp = self.mlp.as_ref().with_context(|| {
             format!(
-                "MLP checkpoint '{}' not found. Train it with `train-mlp` before using --steer-mode mlp",
+                "MLP checkpoint '{}' not found. Train it with `train-mlp` \
+                 before using --steer-mode mlp",
                 self.mlp_file
             )
         })?;
@@ -737,7 +765,7 @@ impl LoadedSkin {
         let mut active: Vec<(&str, u8)> = sliders
             .iter()
             .enumerate()
-            .filter(|(_, &v)| v > 0)
+            .filter(|&(_, &v)| v > 0)
             .map(|(i, &v)| (EMOTION_AXES[i], ((u16::from(v) * 100) / 255).min(100) as u8))
             .collect();
         active.sort_by_key(|a| std::cmp::Reverse(a.1));

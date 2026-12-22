@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       wav.rs                              ||
 ||  Abstract:   Resilient WAV reader and writer.    ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -15,7 +15,9 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
 
 use crate::assets::Pcg32;
 use crate::config::SAMPLE_RATE;
@@ -85,7 +87,8 @@ pub fn read_wav_mono_24k_prompt(path: &Path) -> Result<Vec<f32>> {
         Ok(parsed) => parsed,
         Err(hound_err) => read_wav_permissive(path).with_context(|| {
             format!(
-                "Failed to read WAV {} (hound: {hound_err:#}; tip: run vocal_pipeline_orch.py --profile pre_extract --bits 16 to normalize to 16-bit PCM WAV)",
+                "Failed to read WAV {} (hound: {hound_err:#}; tip: run vocal_pipeline_orch.py \
+                 --profile pre_extract --bits 16 to normalize to 16-bit PCM WAV)",
                 path.display()
             )
         })?,
@@ -118,10 +121,10 @@ pub fn write_wav_direct(out_wav_path: &Path, pcm: &[f32]) -> Result<f32> {
         bail!("PCM contains non-finite (NaN/Inf) samples");
     }
     let peak = pcm.iter().map(|s| s.abs()).fold(0.0f32, f32::max);
-    if let Some(parent) = out_wav_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = out_wav_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
     }
 
     let spec = hound::WavSpec {

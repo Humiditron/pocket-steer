@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       assets.rs                           ||
 ||  Abstract:   HF asset loading, tokenizer, RNG.   ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -13,13 +13,23 @@
 //! and temperature-scaled noise RNG for Pocket TTS.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::path::PathBuf;
 
-use anyhow::{bail, Context, Result};
-use ptts::tts_model::{MimiEnc, TTSModel};
-use rand::{RngCore, SeedableRng};
-use rand_distr::{Distribution, StandardNormal};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
+use ptts::tts_model::MimiEnc;
+use ptts::tts_model::TTSModel;
+use rand::RngCore;
+use rand::SeedableRng as _;
+use rand_distr::Distribution as _;
+use rand_distr::StandardNormal;
 use xn::quantized::Q80F32;
+
+use crate::config::MODEL_REPO;
+use crate::config::ModelSpec;
+use crate::config::TOK_REPO;
 
 /// Unquantized `f32` CPU execution backend for maximum clone fidelity.
 pub type CpuF32 = xn::Unquantized<f32, xn::CpuDevice>;
@@ -56,8 +66,6 @@ impl QuantMode {
         }
     }
 }
-
-use crate::config::{ModelSpec, MODEL_REPO, TOK_REPO};
 
 /// Default deterministic RNG seed for synthesis (`--seed 42` or `--seed random`).
 pub const DEFAULT_RNG_SEED: u64 = 42;
@@ -322,22 +330,26 @@ impl ptts::flow_lm::Rng for CpuNoiseRng {
 ///
 /// Returns an error if Hugging Face authentication or file retrieval fails.
 pub fn fetch_cached_assets(spec: &ModelSpec) -> Result<(PathBuf, PathBuf)> {
-    if std::env::var_os("HF_TOKEN").is_none() {
-        if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
-            let tok_file = PathBuf::from(home)
-                .join(".cache")
-                .join("huggingface")
-                .join("token");
-            if let Ok(tok) = std::fs::read_to_string(tok_file) {
-                let clean = tok.trim();
-                if !clean.is_empty() {
-                    std::env::set_var("HF_TOKEN", clean);
-                }
-            }
-        }
-    }
+    let fallback_token = if std::env::var_os("HF_TOKEN").is_none() {
+        std::env::var_os("USERPROFILE")
+            .or_else(|| std::env::var_os("HOME"))
+            .map(|home| {
+                PathBuf::from(home)
+                    .join(".cache")
+                    .join("huggingface")
+                    .join("token")
+            })
+            .and_then(|tok_file| std::fs::read_to_string(tok_file).ok())
+            .map(|tok| tok.trim().to_string())
+            .filter(|clean| !clean.is_empty())
+    } else {
+        None
+    };
 
-    let client = hf_hub::HFClientSync::new()?;
+    let client = match fallback_token {
+        Some(token) => hf_hub::HFClientBuilder::new().token(token).build_sync()?,
+        None => hf_hub::HFClientSync::new()?,
+    };
     let (owner, name) = hf_hub::split_id(MODEL_REPO);
     let model_path = client
         .model(owner, name)

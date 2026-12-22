@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       config.rs                           ||
 ||  Abstract:   Model specs, configs, and policies. ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -15,9 +15,12 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::{OnceLock, RwLock};
+use std::sync::OnceLock;
+use std::sync::RwLock;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
 use ptts::tts_model::TTSConfig;
 use serde::Deserialize;
 
@@ -95,7 +98,8 @@ impl ModelSpec {
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
         {
             bail!(
-                "Invalid --profile '{profile_raw}'. Use non-empty ASCII letters, digits, '_' or '-'."
+                "Invalid --profile '{profile_raw}'. \
+                 Use non-empty ASCII letters, digits, '_' or '-'."
             );
         }
         let profile_slug = profile.to_ascii_lowercase();
@@ -163,7 +167,8 @@ impl ModelSpec {
                 tok_rev: "08ffc58775e62aad9409511b9591c9af626270f3",
             }),
             other => bail!(
-                "Unknown --tts-model '{other}'. Expected one of: 100m (default), 100m-v2, 100m-rl, 18m-base, 18m-refl"
+                "Unknown --tts-model '{other}'. Expected one of: \
+                 100m (default), 100m-v2, 100m-rl, 18m-base, 18m-refl"
             ),
         }
     }
@@ -319,25 +324,25 @@ pub fn load_voice_tuning(path: &Path) -> Result<usize> {
             let entry: AxisTuning = serde_json::from_value(val).with_context(|| {
                 format!("Invalid tuning entry for '{key}' in {}", path.display())
             })?;
-            if let Some(s) = entry.intensity_scale {
-                if !s.is_finite() || !(0.0..=2.0).contains(&s) {
-                    bail!("intensity_scale for '{key}' ({s}) must be in [0.0, 2.0]");
-                }
+            if let Some(s) = entry.intensity_scale
+                && (!s.is_finite() || !(0.0..=2.0).contains(&s))
+            {
+                bail!("intensity_scale for '{key}' ({s}) must be in [0.0, 2.0]");
             }
-            if let Some(a) = entry.hybrid_alpha_scale {
-                if !a.is_finite() || !(0.0..=2.0).contains(&a) {
-                    bail!("hybrid_alpha_scale for '{key}' ({a}) must be in [0.0, 2.0]");
-                }
+            if let Some(a) = entry.hybrid_alpha_scale
+                && (!a.is_finite() || !(0.0..=2.0).contains(&a))
+            {
+                bail!("hybrid_alpha_scale for '{key}' ({a}) must be in [0.0, 2.0]");
             }
-            if let Some(t) = entry.temp {
-                if !t.is_finite() || !(0.10..=1.20).contains(&t) {
-                    bail!("temp for '{key}' ({t}) must be in [0.10, 1.20]");
-                }
+            if let Some(t) = entry.temp
+                && (!t.is_finite() || !(0.10..=1.20).contains(&t))
+            {
+                bail!("temp for '{key}' ({t}) must be in [0.10, 1.20]");
             }
-            if let Some(p) = entry.pause_ms {
-                if p > 2000 {
-                    bail!("pause_ms for '{key}' ({p}) must be <= 2000");
-                }
+            if let Some(p) = entry.pause_ms
+                && p > 2000
+            {
+                bail!("pause_ms for '{key}' ({p}) must be <= 2000");
             }
             parsed_map.insert(key.trim().to_ascii_lowercase(), entry);
         }
@@ -393,11 +398,7 @@ pub fn blend_hybrid_alpha_scale(weights: &[(&str, f32)]) -> f32 {
             den += w;
         }
     }
-    if den <= 1e-6 {
-        1.0
-    } else {
-        num / den
-    }
+    if den <= 1e-6 { 1.0 } else { num / den }
 }
 
 /// Minimum prosodic pause floor in milliseconds (excludes `< 100 ms` plosive stop closures).

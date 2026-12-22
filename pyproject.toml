@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "voice-toolkit"
 version = "0.1.0"
 description = "Two-CLI voice dataset fetcher and Word Gremlin expressive voice compiler."
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "numpy",
     "scipy",
@@ -16,6 +16,7 @@ dependencies = [
     "ortools",
     "speechbrain",
     "google-genai",
+    "pydantic>=2.0",
 ]
 
 [project.scripts]
@@ -25,3 +26,33 @@ voice-build = "voice_tools.build_cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["voice_tools*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "D", "UP", "B", "SIM",
+    "C90", "PLR", "RET", "FBT", "TRY", "ASYNC", "TC",
+    "PERF", "PIE", "EXE", "PT", "LOG", "G", "RUF",
+    "S113", "S301",
+]
+ignore = ["E501"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-positional-args = 3
+max-returns = 6
+max-branches = 12
+max-statements = 40

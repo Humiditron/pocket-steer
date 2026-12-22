@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       mod.rs                              ||
 ||  Abstract:   Riemannian, CORAL, and Bures math.  ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -17,16 +17,20 @@
 //! - **Gaussian Wasserstein-2 (Bures) Barycenter** for multi-frame voice prompts.
 
 mod bures;
-pub use self::bures::{bures_barycenter_steer, PromptDistView};
+pub use self::bures::PromptDistView;
+pub use self::bures::bures_barycenter_steer;
 
 mod coral;
 pub use self::coral::coral_align_frames;
 
 mod linalg;
-pub use self::linalg::{SpeakerSubspace, ThinCovFactor};
+pub use self::linalg::SpeakerSubspace;
+pub use self::linalg::ThinCovFactor;
 
 mod spherical;
-pub use self::spherical::{
-    effective_convex_weights, frechet_mean_sphere, normalize_unit, pull_toward_master_riemannian,
-    spherical_exp, spherical_log,
-};
+pub use self::spherical::effective_convex_weights;
+pub use self::spherical::frechet_mean_sphere;
+pub use self::spherical::normalize_unit;
+pub use self::spherical::pull_toward_master_riemannian;
+pub use self::spherical::spherical_exp;
+pub use self::spherical::spherical_log;

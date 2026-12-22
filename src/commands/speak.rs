@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       speak.rs                            ||
 ||  Abstract:   Synthesis, export, and demo cmds.   ||
-||  Date:       12/17/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -13,32 +13,52 @@
 //! full evaluation demo suite subcommands (`speak-tags`, `speak-batch`,
 //! `speak-raw`, `speak`, `synth`, `demo-all`, `demo-ab`).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::path::PathBuf;
 use std::time::Instant;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
 use ptts::transformer::LayerAttentionState;
 use safetensors::serialize_to_file;
-use safetensors::tensor::{Dtype, TensorView};
+use safetensors::tensor::Dtype;
+use safetensors::tensor::TensorView;
 use serde::Deserialize;
-use xn::{BackendQ, Tensor, WithDTypeF};
+use xn::BackendQ;
+use xn::Tensor;
+use xn::WithDTypeF;
 
-use crate::assets::{load_tts_and_encoder, load_tts_only, CpuF32, CpuQ80, QuantMode, RngConfig};
-use crate::audio::{
-    polish_playback_segment_with_profile, read_wav_mono_24k_prompt, write_wav_direct, MasterProfile,
-};
-use crate::config::{
-    blend_hybrid_alpha_scale, emotion_default_temp, ModelSpec, ALL_MODELS, EMOTION_AXES, IN_DIM,
-    SAMPLE_RATE,
-};
-use crate::hybrid::{
-    ActiveHiddenNudge, HybridMode, HybridRuntimeConfig, ModelProfile, ALPHA_MAX, ALPHA_MIN,
-};
-use crate::skin::{LoadedSkin, PromptCache, SteerMode};
-use crate::synth::{
-    synth_tagged_stream, synth_tagged_to_pcm, synthesize_from_tensor,
-    synthesize_from_tensor_with_nudge,
-};
+use crate::assets::CpuF32;
+use crate::assets::CpuQ80;
+use crate::assets::QuantMode;
+use crate::assets::RngConfig;
+use crate::assets::load_tts_and_encoder;
+use crate::assets::load_tts_only;
+use crate::audio::MasterProfile;
+use crate::audio::polish_playback_segment_with_profile;
+use crate::audio::read_wav_mono_24k_prompt;
+use crate::audio::write_wav_direct;
+use crate::config::ALL_MODELS;
+use crate::config::EMOTION_AXES;
+use crate::config::IN_DIM;
+use crate::config::ModelSpec;
+use crate::config::SAMPLE_RATE;
+use crate::config::blend_hybrid_alpha_scale;
+use crate::config::emotion_default_temp;
+use crate::hybrid::ALPHA_MAX;
+use crate::hybrid::ALPHA_MIN;
+use crate::hybrid::ActiveHiddenNudge;
+use crate::hybrid::HybridMode;
+use crate::hybrid::HybridRuntimeConfig;
+use crate::hybrid::ModelProfile;
+use crate::skin::LoadedSkin;
+use crate::skin::PromptCache;
+use crate::skin::SteerMode;
+use crate::synth::synth_tagged_stream;
+use crate::synth::synth_tagged_to_pcm;
+use crate::synth::synthesize_from_tensor;
+use crate::synth::synthesize_from_tensor_with_nudge;
 
 /// Synthesizes a tagged LLM dialogue stream to a WAV file.
 ///
@@ -185,10 +205,10 @@ fn resolve_batch_job(
     }
 
     let temp = job.temp.or(default_temp);
-    if let Some(t) = temp {
-        if !t.is_finite() || t < 0.0 {
-            bail!("line {line_no}: temp must be a finite non-negative float");
-        }
+    if let Some(t) = temp
+        && (!t.is_finite() || t < 0.0)
+    {
+        bail!("line {line_no}: temp must be a finite non-negative float");
     }
 
     let steer_mode = match job.steer_mode.as_deref() {
@@ -333,16 +353,16 @@ fn cmd_speak_batch_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     let mut passed = 0usize;
     let total_jobs = jobs.len();
     for (idx, job) in jobs.iter().enumerate() {
-        if let Some(parent) = job.out_wav.parent() {
-            if !parent.as_os_str().is_empty() {
-                std::fs::create_dir_all(parent).with_context(|| {
-                    format!(
-                        "job {}: failed creating output dir '{}'",
-                        idx + 1,
-                        parent.display()
-                    )
-                })?;
-            }
+        if let Some(parent) = job.out_wav.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent).with_context(|| {
+                format!(
+                    "job {}: failed creating output dir '{}'",
+                    idx + 1,
+                    parent.display()
+                )
+            })?;
         }
         let job_t0 = Instant::now();
         synth_tagged_stream(
@@ -370,7 +390,8 @@ fn cmd_speak_batch_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
 
     let elapsed_ms = t0.elapsed().as_millis();
     println!(
-        "Batch complete [{}/{}/{}]: {passed}/{total_jobs} passed in {elapsed_ms}ms (cache hits={}, misses={}).",
+        "Batch complete [{}/{}/{}]: {passed}/{total_jobs} passed in {elapsed_ms}ms \
+         (cache hits={}, misses={}).",
         spec.profile_name(),
         spec.label,
         quant.as_str(),
@@ -457,7 +478,8 @@ fn cmd_speak_raw_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
         polish_playback_segment_with_profile(&mut pcm, SAMPLE_RATE, master_profile)?;
     let _ = write_wav_direct(Path::new(out_wav_path), &pcm)?;
     println!(
-        "PASS [raw/{}/{}/{}]: {out_wav_path} | ref={ref_wav_path} ({cond_frames}f) | T={temp:.2} | gen={gen_frames}f | pk {pk_in:.2}->{pk_out:.2} GR={gr_db:+.1}dB",
+        "PASS [raw/{}/{}/{}]: {out_wav_path} | ref={ref_wav_path} ({cond_frames}f) | \
+         T={temp:.2} | gen={gen_frames}f | pk {pk_in:.2}->{pk_out:.2} GR={gr_db:+.1}dB",
         spec.label,
         quant.as_str(),
         master_profile.as_str()
@@ -550,7 +572,7 @@ fn cmd_speak_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     let alpha_weights: Vec<(&str, f32)> = sliders
         .iter()
         .enumerate()
-        .filter(|(_, &v)| v > 0)
+        .filter(|&(_, &v)| v > 0)
         .map(|(i, &v)| (EMOTION_AXES[i], f32::from(v)))
         .collect();
     let eff_alpha =
@@ -583,7 +605,8 @@ fn cmd_speak_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
         polish_playback_segment_with_profile(&mut pcm, SAMPLE_RATE, master_profile)?;
     let _ = write_wav_direct(Path::new(out_wav_path), &pcm)?;
     println!(
-        "PASS [mix/{}/{}/{}/{}/{}]: {out_wav_path} | [{}] -> {} ({}) | T={eff_temp:.2} | gen={gen_frames}f | pk {pk_in:.2}->{pk_out:.2} GR={gr_db:+.1}dB",
+        "PASS [mix/{}/{}/{}/{}/{}]: {out_wav_path} | [{}] -> {} ({}) | T={eff_temp:.2} | \
+         gen={gen_frames}f | pk {pk_in:.2}->{pk_out:.2} GR={gr_db:+.1}dB",
         spec.label,
         quant.as_str(),
         steer_mode.as_str(),
@@ -753,7 +776,8 @@ fn cmd_demo_all_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
 ) -> Result<()> {
     let skin = LoadedSkin::load(spec)?;
     println!(
-        "Loading {} {} ({} anchors, quant={}, steer={}, hybrid={}, master={}, mix_gain={mix_gain:.2}, temp={})...",
+        "Loading {} {} ({} anchors, quant={}, steer={}, hybrid={}, master={}, \
+         mix_gain={mix_gain:.2}, temp={})...",
         spec.profile_name(),
         spec.label,
         skin.anchors.len(),
@@ -824,15 +848,18 @@ fn cmd_demo_all_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
         ),
         (
             "05_angry.wav",
-            "[<angry 90%> \"Stop everything. That script is overwriting the live directory right now.\"]",
+            "[<angry 90%> \"Stop everything. That script is overwriting \
+             the live directory right now.\"]",
         ),
         (
             "06_skeptical.wav",
-            "[<skeptical 80%> \"There is no chance that passed without skipping half the assertions.\"]",
+            "[<skeptical 80%> \"There is no chance that passed without \
+             skipping half the assertions.\"]",
         ),
         (
             "07_sarcastic.wav",
-            "[<sarcastic 90%> \"Oh, bravo. Truly a masterclass in pretending race conditions do not exist.\"]",
+            "[<sarcastic 90%> \"Oh, bravo. Truly a masterclass in pretending \
+             race conditions do not exist.\"]",
         ),
     ];
     println!("\n--- Evaluation Set B: Expressive Lines ---");
@@ -887,15 +914,18 @@ fn cmd_demo_all_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     let mix_cases = [
         (
             "01_sarcastic_amused.wav",
-            "[<sarcastic 70%, amused 30%> \"Sure, let's call it a feature and hope nobody checks the logs.\"]",
+            "[<sarcastic 70%, amused 30%> \"Sure, let's call it a feature \
+             and hope nobody checks the logs.\"]",
         ),
         (
             "02_angry_skeptical.wav",
-            "[<angry 65%, skeptical 35%> \"You really expect me to believe that overwrote itself by accident?\"]",
+            "[<angry 65%, skeptical 35%> \"You really expect me to believe \
+             that overwrote itself by accident?\"]",
         ),
         (
             "03_happy_empathetic.wav",
-            "[<happy 60%, empathetic 40%> \"Hey, you actually pulled it off. Take a breath and enjoy the win.\"]",
+            "[<happy 60%, empathetic 40%> \"Hey, you actually pulled it off. \
+             Take a breath and enjoy the win.\"]",
         ),
     ];
     println!(
@@ -925,7 +955,8 @@ fn cmd_demo_all_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     }
 
     println!(
-        "\nBatch complete: {passed} passed, {failed} failed (cache hits={}, misses={}). Output: {}\\",
+        "\nBatch complete: {passed} passed, {failed} failed \
+         (cache hits={}, misses={}). Output: {}\\",
         cache.hits,
         cache.misses,
         root.display()
@@ -1007,19 +1038,35 @@ fn cmd_demo_ab_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     let ab_cases: [(&str, &str); 4] = [
         (
             "01_neutral",
-            r#"[<neutral 50%> "The build finished cleanly and every single check passed on the first run."]"#,
+            concat!(
+                r#"[<neutral 50%> "The build finished cleanly and every single "#,
+                r#"check passed on the first run."]"#,
+            ),
         ),
         (
             "02_excited_angry_pitch_check",
-            r#"[<excited 65%> "Wait, it actually worked on the very first compile!"] [<angry 65%> "Now nobody touch that config file until we save a snapshot."]"#,
+            concat!(
+                r#"[<excited 65%> "Wait, it actually worked on the very first compile!"] "#,
+                r#"[<angry 65%> "Now nobody touch that config file until we save a snapshot."]"#,
+            ),
         ),
         (
             "03_mixed_sarcastic_amused",
-            r#"[<sarcastic 70%, amused 30%> "Sure, let us pretend that code shipped itself without any human intervention."]"#,
+            concat!(
+                r#"[<sarcastic 70%, amused 30%> "Sure, let us pretend that code "#,
+                r#"shipped itself without any human intervention."]"#,
+            ),
         ),
         (
             "04_story_stream",
-            r#"[<neutral 50%> "Clara stood at the edge of the orchard."] [<sad 70%, empathetic 30%> "The frost had ruined most of the harvest."] [<curious 60%, neutral 40%> "Then her fingers brushed a brass box beneath the roots."] [<empathetic 70%, excited 30%> "With renewed hope, she gathered the seeds and ran inside."]"#,
+            concat!(
+                r#"[<neutral 50%> "Clara stood at the edge of the orchard."] "#,
+                r#"[<sad 70%, empathetic 30%> "The frost had ruined most of the harvest."] "#,
+                r#"[<curious 60%, neutral 40%> "Then her fingers brushed a brass box "#,
+                r#"beneath the roots."] "#,
+                r#"[<empathetic 70%, excited 30%> "With renewed hope, she gathered "#,
+                r#"the seeds and ran inside."]"#,
+            ),
         ),
     ];
 
@@ -1028,7 +1075,8 @@ fn cmd_demo_ab_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
     let mut rows: Vec<(String, u128, f64, f64, usize, usize)> = Vec::new();
 
     println!(
-        "=== Model A/B Demo (profile={profile}, quant={}, steer={}, hybrid={}, master={}, mix_gain={mix_gain:.2}) ===",
+        "=== Model A/B Demo (profile={profile}, quant={}, steer={}, hybrid={}, \
+         master={}, mix_gain={mix_gain:.2}) ===",
         quant.as_str(),
         steer_mode.as_str(),
         hybrid_mode.as_str(),
@@ -1040,7 +1088,8 @@ fn cmd_demo_ab_impl<Q: BackendQ<T = f32, B = xn::CpuDevice>>(
         let skin_path = model_spec.skin_file();
         if !Path::new(&skin_path).exists() {
             println!(
-                "SKIP [{model_name}]: {skin_path} not found (build with `extract --profile {profile} --tts-model {model_name}`)."
+                "SKIP [{model_name}]: {skin_path} not found \
+                 (build with `extract --profile {profile} --tts-model {model_name}`)."
             );
             continue;
         }
@@ -1157,9 +1206,12 @@ mod tests {
         assert_eq!(resolved_min.temp, Some(0.35));
         assert_eq!(resolved_min.rng_cfg.seed, 42);
 
-        let full: BatchJob = serde_json::from_str(
-            r#"{"out_wav":"dir/b.wav","tagged_text":"[<happy 80%> \"Yes!\"]","mix_gain":1.25,"steer_mode":"adain","hybrid_mode":"dual-hybrid","hybrid_alpha":0.45,"hook_layer":3,"master_profile":"post-gen-tts","temp":0.5,"seed":99}"#,
-        )
+        let full: BatchJob = serde_json::from_str(concat!(
+            r#"{"out_wav":"dir/b.wav","tagged_text":"[<happy 80%> \"Yes!\"]","#,
+            r#""mix_gain":1.25,"steer_mode":"adain","hybrid_mode":"dual-hybrid","#,
+            r#""hybrid_alpha":0.45,"hook_layer":3,"master_profile":"post-gen-tts","#,
+            r#""temp":0.5,"seed":99}"#,
+        ))
         .unwrap();
         let resolved_full = resolve_batch_job(
             full,

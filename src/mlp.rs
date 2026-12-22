@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       mlp.rs                              ||
 ||  Abstract:   Residual Pre-LN Style-Stat MLP.     ||
-||  Date:       12/18/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -20,7 +20,9 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::Context as _;
+use anyhow::Result;
+use anyhow::bail;
 use safetensors::SafeTensors;
 
 use crate::config::IN_DIM;
@@ -231,7 +233,8 @@ impl EmotionDeltaMlp {
             mu_shape[0] / STYLE_STAT_ROWS
         } else {
             bail!(
-                "MLP checkpoint '{}' has stat_dim={mu_shape:?}; expected [2 * steer_dim]. Re-run `train_emotion_mlp.py`.",
+                "MLP checkpoint '{}' has stat_dim={mu_shape:?}; expected [2 * steer_dim]. \
+                 Re-run `train_emotion_mlp.py`.",
                 path.display()
             );
         };
@@ -240,7 +243,8 @@ impl EmotionDeltaMlp {
             let (w_spk, w_shape) = read_f32_tensor(&st, "speaker_proj_weight")?;
             if w_shape != [expected_emb_dim, steer_dim] {
                 bail!(
-                    "MLP '{}' has speaker_proj_weight {w_shape:?}, expected [{expected_emb_dim}, {steer_dim}]",
+                    "MLP '{}' has speaker_proj_weight {w_shape:?}, \
+                     expected [{expected_emb_dim}, {steer_dim}]",
                     path.display()
                 );
             }
@@ -251,7 +255,8 @@ impl EmotionDeltaMlp {
             )?)
         } else if steer_dim != expected_emb_dim {
             bail!(
-                "MLP '{}' has steer_dim={steer_dim} != emb_dim={expected_emb_dim} without speaker_proj_weight",
+                "MLP '{}' has steer_dim={steer_dim} != emb_dim={expected_emb_dim} \
+                 without speaker_proj_weight",
                 path.display()
             );
         } else {
@@ -261,13 +266,15 @@ impl EmotionDeltaMlp {
         let expected_stat_dim = STYLE_STAT_ROWS * steer_dim;
         if mu_shape != [expected_stat_dim] {
             bail!(
-                "MLP checkpoint '{}' has stat_dim={mu_shape:?}, expected [{expected_stat_dim}] ([Δmean, Δlog_std]). Re-run `train-mlp` to upgrade the checkpoint.",
+                "MLP checkpoint '{}' has stat_dim={mu_shape:?}, expected [{expected_stat_dim}] \
+                 ([Δmean, Δlog_std]). Re-run `train-mlp` to upgrade the checkpoint.",
                 path.display()
             );
         }
         if dz_shape != [rank_k] || pca_shape != [expected_stat_dim, rank_k] {
             bail!(
-                "Invalid pca_basis {pca_shape:?} or delta_zero {dz_shape:?} shape for rank_k={rank_k}"
+                "Invalid pca_basis {pca_shape:?} or delta_zero {dz_shape:?} \
+                 shape for rank_k={rank_k}"
             );
         }
 

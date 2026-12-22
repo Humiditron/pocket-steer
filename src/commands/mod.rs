@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       mod.rs                              ||
 ||  Abstract:   CLI subcommand implementations.     ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -16,9 +16,14 @@ mod chat;
 pub use self::chat::cmd_chat;
 
 mod extract;
-pub use self::extract::{cmd_extract, cmd_extract_hidden};
+pub use self::extract::cmd_extract;
+pub use self::extract::cmd_extract_hidden;
 
 mod speak;
-pub use self::speak::{
-    cmd_demo_ab, cmd_demo_all, cmd_speak, cmd_speak_batch, cmd_speak_raw, cmd_speak_tags, cmd_synth,
-};
+pub use self::speak::cmd_demo_ab;
+pub use self::speak::cmd_demo_all;
+pub use self::speak::cmd_speak;
+pub use self::speak::cmd_speak_batch;
+pub use self::speak::cmd_speak_raw;
+pub use self::speak::cmd_speak_tags;
+pub use self::speak::cmd_synth;

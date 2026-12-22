@@ -1,7 +1,7 @@
 [package]
 name = "emotion-mlp-lab"
 version = "0.2.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 ptts = { git = "https://github.com/Humiditron/xn-ptts", branch = "main", default-features = false, features = ["hf", "audio"] }

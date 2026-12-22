@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       tags.rs                             ||
 ||  Abstract:   Emotion tag parser and text prep.   ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -12,7 +12,8 @@
 //! Multi-emotion prosody tag parser (`[<sarcastic 70%, amused 30%> "Sure."]`),
 //! emotion axis canonicalization, and TTS text normalization.
 
-use anyhow::{bail, Result};
+use anyhow::Result;
+use anyhow::bail;
 
 use crate::config::EMOTION_AXES;
 

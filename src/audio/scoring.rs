@@ -3,7 +3,7 @@
 ||                                                  ||
 ||  File:       scoring.rs                          ||
 ||  Abstract:   Anchor candidate quality scoring.   ||
-||  Date:       12/16/2026                          ||
+||  Date:       12/22/2026                          ||
 ||  Author:     Humiditron and Gemini               ||
 ||                                                  ||
 ######################################################
@@ -11,7 +11,8 @@
 
 //! Acoustic scoring for automatic anchor selection and frame-budget trimming.
 
-use crate::config::{MAX_ANCHOR_FRAMES, SAMPLE_RATE};
+use crate::config::MAX_ANCHOR_FRAMES;
+use crate::config::SAMPLE_RATE;
 
 /// Scores a candidate WAV clip for anchor selection based on duration, peak
 /// headroom, carrier penalty, and active-speech modulation stability.
