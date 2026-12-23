@@ -1,8 +1,11 @@
-# Voice Toolkit (`voice-fetch` + `voice-build`)
+# Voice Toolkit (`pocket-steer`)
 
-Self-contained two-CLI toolchain for generating raw emotional voice datasets via the Google Gemini API and compiling them into SHA-256-verified `voice/` folders ready for Word Gremlin skins (`.wgs` v1).
+Self-contained two-CLI toolchain for generating raw emotional voice datasets via the Google Gemini API and compiling them into SHA-256-verified `voice/` folders ready for Word Gremlin skins (`.wgs` v1). Pairs a Python 3.14 dataset/training/packing toolkit (`voice_tools/`) with a pure-Rust Edition 2024 Pocket TTS runtime and extractor (`emotion-mlp-lab`).
 
-This directory is structured as a standalone future repository root (including the Rust Pocket TTS extractor runtime in `src/` + `Cargo.toml`) so it can later be promoted to the repository root cleanly.
+## Prerequisites
+
+- **Rust** toolchain supporting Edition 2024 (`cargo`, `rustfmt`, `clippy`)
+- **Python 3.14+** (`py -3.14` on Windows)
 
 ## Setup
 
@@ -10,21 +13,20 @@ This directory is structured as a standalone future repository root (including t
    ```powershell
    cargo build --release
    ```
-2. **Install the two CLI entrypoints into `.venv`** (editable install):
+2. **Create a Python 3.14 venv and install both CLIs** (editable install):
    ```powershell
-   py -3.12 -m venv .venv
+   py -3.14 -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   .\.venv\Scripts\pip.exe install -e .
+   python -m pip install --upgrade pip
+   python -m pip install -e . --extra-index-url https://download.pytorch.org/whl/cpu
    ```
-   After installation, both `voice-fetch` and `voice-build` are available directly inside `.venv\Scripts\` (or via `python -m voice_tools.fetch_cli` / `python -m voice_tools.build_cli`).
+   After installation, `voice-fetch` and `voice-build` are available directly inside `.venv\Scripts\` (or via `python -m voice_tools.fetch_cli` and `python -m voice_tools.build_cli`).
 
----
+## Usage
 
-## CLI 1: `voice-fetch` (Google API Batch Clip Generator)
+### `voice-fetch` — Gemini API Batch Clip Generator
 
-Generates raw 11-axis emotional WAV clips + a portable `manifest.jsonl` (using relative filenames) over the Gemini `v1beta` Batch API (50% off) or parallel realtime mode.
-
-The Google voice ID can be stored in `--voice-config` (`"voice_id": "voice_..."`) **or** overridden directly via `--voice-id` on the command line.
+Generates raw 11-axis emotional WAV clips and a portable `manifest.jsonl` over the Gemini `v1beta` Batch API (50% off) or parallel realtime mode. Pass the voice ID inside `--voice-config` or override it via `--voice-id`.
 
 ```powershell
 # Dry-run config validation and chunk count (zero API cost)
@@ -36,7 +38,7 @@ voice-fetch `
   --per-bucket 5 `
   --dry-run
 
-# Submit 50%-off Batch API job (persists active_batch_job.json for safe resume)
+# Submit a Batch API job (persists active_batch_job.json for resume)
 voice-fetch `
   --voice-config .\configs\sourcherry_voice.json `
   --dialog-config .\configs\sourcherry_dialog.json `
@@ -45,7 +47,7 @@ voice-fetch `
   --out .\work\myvoice_raw `
   --per-bucket 5
 
-# Resume an in-flight batch job if interrupted
+# Resume an interrupted batch job
 voice-fetch `
   --voice-config .\configs\sourcherry_voice.json `
   --dialog-config .\configs\sourcherry_dialog.json `
@@ -54,64 +56,63 @@ voice-fetch `
   --resume-job "batches/YOUR_JOB_ID"
 ```
 
----
+### `voice-build` — Audio to Word Gremlin `voice/` Compiler
 
-## CLI 2: `voice-build` (Audio -> Word Gremlin `voice/` Compiler)
+Ingests raw WAVs + `manifest.jsonl`, applies linear `pre_extract` DSP conditioning, extracts `100m-v2` anchors and Flow LM hidden states via the Rust runtime, trains Head B (`11 -> 128 -> 1024`), exports the `18m-refl` lite fallback voice, runs OR-Tools CP-SAT tuning for both models, and packs a SHA-256-verified `<out>/voice/` folder.
 
-Ingests any folder of raw WAVs + `manifest.jsonl` (from `voice-fetch` or your own recordings), runs linear `pre_extract` DSP conditioning, extracts `100m-v2` anchors and Flow LM hidden states, trains Head B (`11 -> 128 -> 1024`), exports the `18m-refl` lite fallback voice, runs local OR-Tools CP-SAT tuning for both `100m-v2` and `18m-refl`, and emits a SHA-256-verified `<out>/voice/` folder.
-
-**Defaults:** `--tune` (CP-SAT) and `--with-lite` (`18m-refl` fallback) are **ON by default** (matching the `sourcherry` and `cybernetic` production builds). Use `--no-tune` or `--no-lite` to opt out.
+`--tune` and `--with-lite` are **ON by default**; pass `--no-tune` or `--no-lite` to opt out.
 
 ```powershell
-# Validate raw dataset and toolchain without running build stages
+# Validate dataset and toolchain without running build stages
 voice-build `
   --input .\assets\raw `
   --skin-id sourcherry `
   --out .\dist\sourcherry `
   --dry-run
 
-# Full production build (precondition -> extract -> train Head B -> 18m-refl lite -> CP-SAT tune -> pack)
+# Full production build
 voice-build `
   --input .\work\myvoice_raw `
   --skin-id myvoice `
   --out .\dist\myvoice
 ```
 
-### Output Layout (Word Gremlin Ready)
+Output layout:
 
 ```text
 <out>/voice/
-├── voice_manifest.json          # schema_version=1, 100m-v2 + bures + dual-hybrid + CP-SAT tuning + SHA-256s
+├── voice_manifest.json          # schema_version=1, tuning, bures/hybrid config, SHA-256 checksums
 ├── anchor.safetensors           # 33-anchor 100m-v2 speaker/timbre lock
 ├── head_b.safetensors           # Flow LM Layer 3 residual steering head
-└── voice_18m_refl.safetensors   # 18m-refl lite KV-cache fallback (omitted if --no-lite)
+└── voice_18m_refl.safetensors   # 18m-refl lite KV-cache fallback (omitted with --no-lite)
 ```
 
-Drop `<out>/voice/` directly into a Word Gremlin skin directory and pack with `word-gremlin/scripts/skin_tools/scripts/pack_wgs.py`.
+### Batch Scripts (`build_all.ps1` & `demo_all.ps1`)
 
----
-
-## Batch Scripts (`build_all.ps1` & `demo_all.ps1`)
-
-For multi-voice workflows staged under `.\assets\*_raw` (e.g. `cybernetic_raw`, `gremlin_raw`, `sourCherry_raw`):
+For multi-voice workflows staged under `.\assets\*_raw`:
 
 ```powershell
-# Build every *_raw folder in .\assets into .\dist\<skin_id>\voice
-# Automatically repairs stale wav_path entries in manifest.jsonl when local WAVs exist
-.\build_all.ps1
-
-# Optional flags: rebuild Rust runtime first, or filter to specific voices
+.\build_all.ps1                                   # Build every *_raw folder into .\dist\<skin_id>\voice
 .\build_all.ps1 -BuildRust -Only cybernetic,gremlin
-
-# Synthesize all 11 emotes per built pack under .\dist -> .\demo_clips\<name>\<axis>.wav
-.\demo_all.ps1 -NoPlay
-
-# Filter to specific distros and play each clip back
+.\demo_all.ps1 -NoPlay                            # Synthesize 11 emotes per built pack into .\demo_clips
 .\demo_all.ps1 -Only cybernetic,gremlin,sourcherry
 ```
 
----
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system overview, Rust/Python module map, and key invariants
+- [AGENTS.md](AGENTS.md) — setup, lint, type-check, format, and test commands for contributors and agents
+- [CHANGELOG.md](CHANGELOG.md) — chronological technical changelog (Keep a Changelog v2.0)
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — curated user-facing release highlights and upgrade steps
+- [CONTRIBUTING.md](CONTRIBUTING.md) — local verification gates and Conventional Comments review rubric
+- `docs/decisions/` — MADR 4.0.0 architecture decision records ([0001](docs/decisions/0001-dual-language-rust-python-split.md), [0002](docs/decisions/0002-rust-edition-2024-and-clippy-ratchets.md), [0003](docs/decisions/0003-python-314-and-pydantic-boundaries.md))
+- `docs/_legacy_spec/` — archived historical specifications (`SPEC-DSP-*`, `SPEC-TTS-*`, `SPEC-WORKSPACE-001`)
 
 ## Contributors
+
 - **Humiditron**
 - **Antigravity (Google DeepMind)**
+
+## License
+
+[MIT](LICENSE) © 2026 Humiditron
