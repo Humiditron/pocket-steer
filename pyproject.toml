@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "voice-toolkit"
 version = "0.1.0"
 description = "Two-CLI voice dataset fetcher and Word Gremlin expressive voice compiler."
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "numpy",
     "scipy",
@@ -17,6 +17,7 @@ dependencies = [
     "speechbrain",
     "google-genai",
     "pydantic>=2.0",
+    "audiostretchy",
 ]
 
 [project.scripts]
@@ -28,8 +29,9 @@ where = ["."]
 include = ["voice_tools*"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 88
+extend-exclude = ["docs/_legacy_spec"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -56,3 +58,9 @@ max-positional-args = 3
 max-returns = 6
 max-branches = 12
 max-statements = 40
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.14"
+include = ["voice_tools"]

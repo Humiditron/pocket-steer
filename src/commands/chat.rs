@@ -14,6 +14,7 @@
 
 use std::fs::OpenOptions;
 use std::io::Write as _;
+use std::time::Duration;
 
 use anyhow::Context as _;
 use anyhow::Result;
@@ -289,7 +290,12 @@ fn call_gemini_chat(
             "maxOutputTokens": 1024
         }
     });
-    let resp: serde_json::Value = ureq::post(&url)
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(10))
+        .timeout(Duration::from_secs(60))
+        .build();
+    let resp: serde_json::Value = agent
+        .post(&url)
         .send_json(body)
         .context("Gemini API HTTP request failed")?
         .into_json()

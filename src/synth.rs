@@ -15,6 +15,7 @@
 use std::path::Path;
 use std::time::Instant;
 
+use anyhow::Context as _;
 use anyhow::Result;
 use anyhow::bail;
 use ptts::tts_model::TTSModel;
@@ -209,7 +210,7 @@ pub fn synthesize_from_primed_state_with_nudge<Q: BackendQ<T = f32, B = xn::CpuD
                     }
                 }
                 let batched = if batch.len() == 1 {
-                    batch.pop().expect("batch len is 1")
+                    batch.pop().context("decode batch unexpectedly empty")?
                 } else {
                     let refs: Vec<&Tensor<f32, xn::CpuDevice>> = batch.iter().collect();
                     Tensor::cat(&refs, 1)?

@@ -107,6 +107,17 @@ class CarriersConfig(BaseModel):
     tiers: dict[str, list[str]]
 
 
+class ActiveBatchJobState(BaseModel):
+    """Pydantic schema for `active_batch_job.json` recovery files."""
+
+    model_config = ConfigDict(extra="allow")
+
+    batch_name: str
+    voice_id: str
+    model_id: str
+    item_ids: list[str]
+
+
 @dataclass(frozen=True, slots=True)
 class FetchRuntime:
     """Active API client and run parameters for `voice-fetch` execution."""
@@ -470,12 +481,29 @@ def write_manifest_from_disk(
     return valid_jobs, failed_jobs
 
 
+_HTTP_TOO_MANY_REQUESTS = 429
+_HTTP_SERVER_ERROR_MIN = 500
+
+
+def _is_retryable_poll_error(exc: Exception) -> bool:
+    """Return True only for transient network or HTTP 429/5xx polling errors."""
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    return (
+        isinstance(code, int)
+        and not isinstance(code, bool)
+        and (code == _HTTP_TOO_MANY_REQUESTS or code >= _HTTP_SERVER_ERROR_MIN)
+    )
+
+
 def poll_batch_until_done(
     client: Any,
     batch_name: str,
     poll_sec: float,
     *,
     max_retries: int = 5,
+    timeout_s: float = 3600.0,
 ) -> tuple[Any, str]:
     """Poll a Gemini Batch API job until it reaches a terminal state.
 
@@ -484,18 +512,30 @@ def poll_batch_until_done(
         batch_name: Resource name of the batch job (`batches/...`).
         poll_sec: Base polling interval in seconds.
         max_retries: Consecutive transient polling errors allowed before failing.
+        timeout_s: Maximum total wall-clock seconds to wait before timing out.
 
     Returns:
         Tuple of ``(batch_object, terminal_state_name)``.
 
     Raises:
-        RuntimeError: If consecutive polling errors exceed `max_retries`.
+        RuntimeError: If consecutive transient polling errors exceed `max_retries`.
+        TimeoutError: If `timeout_s` elapses before reaching a terminal state.
     """
+    deadline = time.monotonic() + timeout_s
+    last_state = "UNKNOWN"
     consecutive_errors = 0
     while True:
+        if time.monotonic() >= deadline:
+            msg = (
+                f"Polling {batch_name} timed out after {timeout_s:.1f}s "
+                f"(last state: {last_state})"
+            )
+            raise TimeoutError(msg)
         try:
             batch = client.batches.get(name=batch_name)
         except Exception as exc:
+            if not _is_retryable_poll_error(exc):
+                raise
             consecutive_errors += 1
             if consecutive_errors > max_retries:
                 msg = (
@@ -503,7 +543,14 @@ def poll_batch_until_done(
                     f"consecutive errors: {exc}"
                 )
                 raise RuntimeError(msg) from exc
-            backoff = min(60.0, poll_sec * (2 ** (consecutive_errors - 1)))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                msg = (
+                    f"Polling {batch_name} timed out after {timeout_s:.1f}s "
+                    f"(last state: {last_state})"
+                )
+                raise TimeoutError(msg) from exc
+            backoff = min(60.0, poll_sec * (2 ** (consecutive_errors - 1)), remaining)
             print(
                 f"[WARN] Poll error ({consecutive_errors}/{max_retries}): "
                 f"{exc}; retrying in {backoff:.1f}s"
@@ -513,11 +560,18 @@ def poll_batch_until_done(
         else:
             consecutive_errors = 0
 
-        state_str = str(getattr(batch.state, "name", batch.state))
-        print(f"Batch state: {state_str}")
-        if state_str in _TERMINAL_STATES:
-            return batch, state_str
-        time.sleep(poll_sec)
+        last_state = str(getattr(batch.state, "name", batch.state))
+        print(f"Batch state: {last_state}")
+        if last_state in _TERMINAL_STATES:
+            return batch, last_state
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            msg = (
+                f"Polling {batch_name} timed out after {timeout_s:.1f}s "
+                f"(last state: {last_state})"
+            )
+            raise TimeoutError(msg)
+        time.sleep(min(poll_sec, remaining))
 
 
 def _process_completed_batch(
@@ -573,10 +627,14 @@ def _run_resume_job(
         )
         raise FileNotFoundError(msg)
     jobs_by_id = {j["id"]: j for j in all_jobs}
-    saved_meta = json.loads(rt.active_job_path.read_text(encoding="utf-8"))
-    chunk_jobs = [
-        jobs_by_id[cid] for cid in saved_meta.get("item_ids", []) if cid in jobs_by_id
-    ]
+    try:
+        saved_meta = ActiveBatchJobState.model_validate_json(
+            rt.active_job_path.read_text(encoding="utf-8")
+        )
+    except ValidationError as exc:
+        msg = f"Invalid active batch job file {rt.active_job_path}: {exc.errors()[0]['msg']}"
+        raise ValueError(msg) from exc
+    chunk_jobs = [jobs_by_id[cid] for cid in saved_meta.item_ids if cid in jobs_by_id]
     print(f"Resuming batch job {resume_job} ({len(chunk_jobs)} clips)...")
     batch, state_str = poll_batch_until_done(rt.client, resume_job, rt.poll_sec)
     if state_str not in _SUCCEEDED_STATES:

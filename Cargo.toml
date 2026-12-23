@@ -21,11 +21,23 @@ ureq = { version = "2", features = ["json"] }
 
 [lints.rust]
 unknown_lints = "deny"
-unsafe_code = "deny"
+unsafe_code = "forbid"
 unused_must_use = "deny"
 
 [lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
 dbg_macro = "deny"
+cognitive_complexity = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+unwrap_in_result = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+wildcard_imports = "deny"
+wildcard_enum_match_arm = "warn"
+clone_on_ref_ptr = "warn"
 
 [profile.release]
 opt-level = 3

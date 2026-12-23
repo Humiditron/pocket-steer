@@ -20,7 +20,7 @@ import math
 import wave
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from scipy.fft import dct
@@ -132,7 +132,7 @@ def compute_bs1770_lufs(x: np.ndarray, sr: int) -> float:
         return -math.inf
 
     b1, a1, b2, a2 = K_WEIGHT_24K
-    y = lfilter(b2, a2, lfilter(b1, a1, sig))
+    y = np.asarray(lfilter(b2, a2, lfilter(b1, a1, sig)), dtype=np.float64)
     blk = round(0.4 * sr)
     hop = round(0.1 * sr)
     if len(y) < blk:
@@ -265,7 +265,9 @@ def _extract_active_mfcc_mean(x: np.ndarray, sr: int, n_mfcc: int = 20) -> np.nd
     power = np.abs(np.fft.rfft(active * window, n=n_fft, axis=1)) ** 2
     fb = _build_mel_filterbank(sr, n_fft, n_mels=40, f_min=80.0, f_max=8000.0)
     mel_energy = np.maximum(power @ fb.T, _EPS)
-    mfccs = dct(np.log(mel_energy), type=2, axis=1, norm="ortho")[:, :n_mfcc]
+    mfccs = np.asarray(
+        dct(np.log(mel_energy), type=2, axis=1, norm="ortho"), dtype=np.float64
+    )[:, :n_mfcc]
     return np.mean(mfccs, axis=0)
 
 
@@ -375,7 +377,8 @@ class LocalVoiceScorer:
         if self._utmos is None:
             import torch
 
-            self._utmos = torch.hub.load(
+            hub_load = cast("Any", torch.hub.load)
+            self._utmos = hub_load(
                 "tarepan/SpeechMOS:v1.2.0",
                 "utmos22_strong",
                 trust_repo=True,

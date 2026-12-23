@@ -64,10 +64,20 @@ class BuildContext:
     tensors_dir: Path
 
 
-def _run_checked(cmd: list[str], cwd: Path, label: str) -> None:
-    """Execute a subprocess and raise RuntimeError on non-zero exit."""
+def _run_checked(
+    cmd: list[str],
+    cwd: Path,
+    label: str,
+    *,
+    timeout_s: float = 1800.0,
+) -> None:
+    """Execute a subprocess with a timeout and raise RuntimeError on failure."""
     print(f"  >> {' '.join(cmd)}")
-    proc = subprocess.run(cmd, cwd=str(cwd), check=False)
+    try:
+        proc = subprocess.run(cmd, cwd=str(cwd), check=False, timeout=timeout_s)
+    except subprocess.TimeoutExpired as exc:
+        msg = f"{label} timed out after {timeout_s:.0f}s: {' '.join(cmd)}"
+        raise RuntimeError(msg) from exc
     if proc.returncode != 0:
         msg = f"{label} failed with exit code {proc.returncode}: {' '.join(cmd)}"
         raise RuntimeError(msg)
@@ -233,7 +243,10 @@ def _export_lite_18m_voice(ref_wav: Path, out_safetensors: Path) -> Path:
 
     try:
         _run_checked(
-            cmd, cwd=out_safetensors.parent, label="18m-refl lite voice export"
+            cmd,
+            cwd=out_safetensors.parent,
+            label="18m-refl lite voice export",
+            timeout_s=300.0,
         )
     finally:
         pcm16_wav.unlink(missing_ok=True)

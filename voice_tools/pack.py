@@ -18,10 +18,9 @@ import shutil
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from voice_tools.contracts import (
     EMOTION_AXES,
@@ -43,6 +42,9 @@ from voice_tools.contracts import (
     sha256_file,
     validate_skin_id,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _TUNING_OVERRIDE_KEYS: tuple[str, ...] = (
     "intensity_scale",
@@ -101,6 +103,29 @@ class VoiceManifestSchema(BaseModel):
     fallback_18m: FileIntegrityEntry | None = None
 
 
+class TuningOverride(BaseModel):
+    """Pydantic schema for per-axis overrides inside `tuning.json`."""
+
+    model_config = ConfigDict(extra="allow")
+
+    intensity_scale: float | None = None
+    hybrid_alpha_scale: float | None = None
+    bures_mix: float | None = None
+    temp: float | None = None
+    pause_ms: int | None = None
+
+
+class FallbackTuningFile(BaseModel):
+    """Pydantic schema for `tuning_18m.json` fallback tuning files."""
+
+    model_config = ConfigDict(extra="allow")
+
+    recommended: dict[str, Any] | None = None
+
+
+_JSON_DICT_ADAPTER: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])
+
+
 def load_tuning_map(
     tuning_path: Path | None,
 ) -> tuple[dict[str, dict[str, Any]], str | None]:
@@ -113,22 +138,32 @@ def load_tuning_map(
         Tuple of ``(merged_tuning_map, source_filename_or_none)``.
 
     Raises:
-        TypeError: If `tuning_path` does not contain a JSON object.
+        ValueError: If `tuning_path` fails JSON or schema validation.
     """
     merged = {axis: dict(vals) for axis, vals in FACTORY_TUNING.items()}
     if tuning_path is None or not tuning_path.is_file():
         return merged, None
-    raw = json.loads(tuning_path.read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        msg = f"Expected JSON object in tuning file: {tuning_path}"
-        raise TypeError(msg)
+    try:
+        raw = _JSON_DICT_ADAPTER.validate_json(tuning_path.read_text(encoding="utf-8"))
+    except ValidationError as exc:
+        msg = f"Invalid tuning file {tuning_path}: {exc.errors()[0]['msg']}"
+        raise ValueError(msg) from exc
     for axis in EMOTION_AXES:
         override = raw.get(axis)
         if not isinstance(override, dict):
             continue
+        try:
+            parsed = TuningOverride.model_validate(override)
+        except ValidationError as exc:
+            msg = (
+                f"Invalid tuning override for '{axis}' in {tuning_path}: "
+                f"{exc.errors()[0]['msg']}"
+            )
+            raise ValueError(msg) from exc
+        parsed_dict = parsed.model_dump(exclude_none=True)
         for key in _TUNING_OVERRIDE_KEYS:
-            if key in override and override[key] is not None:
-                merged[axis][key] = override[key]
+            if key in parsed_dict:
+                merged[axis][key] = parsed_dict[key]
     return merged, tuning_path.name
 
 
@@ -302,9 +337,17 @@ def _stage_fallback_18m(
     fb_tuning = dict(FACTORY_LITE_TUNING)
     fb_tuning_src: str | None = None
     if tuning_path is not None and tuning_path.is_file():
-        raw_fb = json.loads(tuning_path.read_text(encoding="utf-8"))
-        if isinstance(raw_fb.get("recommended"), dict):
-            fb_tuning.update(raw_fb["recommended"])
+        try:
+            parsed_fb = FallbackTuningFile.model_validate_json(
+                tuning_path.read_text(encoding="utf-8")
+            )
+        except ValidationError as exc:
+            msg = (
+                f"Invalid fallback tuning file {tuning_path}: {exc.errors()[0]['msg']}"
+            )
+            raise ValueError(msg) from exc
+        if parsed_fb.recommended is not None:
+            fb_tuning.update(parsed_fb.recommended)
             fb_tuning_src = tuning_path.name
 
     return {

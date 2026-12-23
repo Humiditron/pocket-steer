@@ -26,8 +26,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from ortools.sat.python import cp_model
@@ -42,6 +41,9 @@ from voice_tools.metrics import (
     compute_acoustic_similarity,
     compute_dsp_telemetry,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 NOMINAL_EXPRESSIVE_PCT = 75
 
@@ -295,8 +297,8 @@ def _add_axis_vars_and_bounds(
     for axis in axes:
         cands = scored[axis]
         for ci in range(len(cands)):
-            x[(axis, ci)] = model.NewBoolVar(f"x_{axis}_{ci}")
-        model.Add(sum(x[(axis, ci)] for ci in range(len(cands))) == 1)
+            x[(axis, ci)] = model.new_bool_var(f"x_{axis}_{ci}")
+        model.add(sum(x[(axis, ci)] for ci in range(len(cands))) == 1)
         allowed, is_hp, is_hpa, fallback = _select_allowed_indices(axis, cands, bounds)
         hard_pitch += int(is_hp)
         hard_pace += int(is_hpa)
@@ -304,7 +306,7 @@ def _add_axis_vars_and_bounds(
             soft_fallbacks.append(fallback)
         for ci in range(len(cands)):
             if ci not in allowed:
-                model.Add(x[(axis, ci)] == 0)
+                model.add(x[(axis, ci)] == 0)
     return x, hard_pitch, hard_pace, soft_fallbacks
 
 
@@ -338,18 +340,18 @@ def _attempt_cpsat_100m(
         model, axes, scored, bounds=bounds
     )
 
-    lufs_min_var = model.NewIntVar(-6000, 0, "lufs_min")
-    lufs_max_var = model.NewIntVar(-6000, 0, "lufs_max")
+    lufs_min_var = model.new_int_var(-6000, 0, "lufs_min")
+    lufs_max_var = model.new_int_var(-6000, 0, "lufs_max")
     for axis in axes:
         lufs_expr = sum(
             x[(axis, ci)] * round(c["lufs_i"] * 100)
             for ci, c in enumerate(scored[axis])
         )
-        model.Add(lufs_min_var <= lufs_expr)
-        model.Add(lufs_max_var >= lufs_expr)
+        model.add(lufs_min_var <= lufs_expr)
+        model.add(lufs_max_var >= lufs_expr)
 
     spread_expr = lufs_max_var - lufs_min_var
-    model.Add(spread_expr <= round(spread_limit * 100))
+    model.add(spread_expr <= round(spread_limit * 100))
 
     alpha_terms: list[Any] = []
     intensity_terms: list[Any] = []
@@ -359,21 +361,22 @@ def _attempt_cpsat_100m(
             intensity_terms.append(x[(axis, ci)] * round(cand["intensity_scale"] * 100))
 
     alpha_sum_expr = sum(alpha_terms)
-    model.Add(
+    model.add(
         alpha_sum_expr
         >= round(bounds.min_mean_alpha_scale * 100 * len(expressive_axes))
     )
-    model.Add(
+    model.add(
         sum(intensity_terms)
         >= round(bounds.min_mean_intensity_scale * 100 * len(expressive_axes))
     )
 
-    obj_terms = [
-        x[(axis, ci)] * _candidate_objective_pts(axis, cand, bounds)
-        for axis in axes
-        for ci, cand in enumerate(scored[axis])
-    ]
-    model.Maximize(sum(obj_terms) - 2 * spread_expr + alpha_sum_expr)
+    obj_terms: list[Any] = []
+    for axis in axes:
+        for ci, cand in enumerate(scored[axis]):
+            obj_terms.append(
+                x[(axis, ci)] * _candidate_objective_pts(axis, cand, bounds)
+            )
+    model.maximize(sum(obj_terms) - 2 * spread_expr + alpha_sum_expr)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 5.0
@@ -424,11 +427,22 @@ def _run_speak_batch_checked(
     cmd: list[str],
     work_root: Path,
     label: str,
+    *,
+    timeout_s: float = 1800.0,
 ) -> None:
-    """Execute `emotion-mlp-lab.exe speak-batch` and raise on non-zero exit."""
-    proc = subprocess.run(
-        cmd, cwd=str(work_root), capture_output=True, text=True, check=False
-    )
+    """Execute `emotion-mlp-lab.exe speak-batch` with a timeout and raise on error."""
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(work_root),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_s,
+        )
+    except subprocess.TimeoutExpired as exc:
+        msg = f"{label} speak-batch timed out after {timeout_s:.0f}s: {' '.join(cmd)}"
+        raise RuntimeError(msg) from exc
     if proc.returncode != 0:
         msg = (
             f"{label} speak-batch failed (exit {proc.returncode}):\n"
@@ -606,8 +620,8 @@ def _solve_cpsat_18m(
     )
     for spread_limit in spread_schedule:
         model = cp_model.CpModel()
-        xs = [model.NewBoolVar(f"t_{i}") for i in range(len(agg_rows))]
-        model.Add(sum(xs) == 1)
+        xs = [model.new_bool_var(f"t_{i}") for i in range(len(agg_rows))]
+        model.add(sum(xs) == 1)
 
         safe_indices = {
             i for i, r in enumerate(agg_rows) if r["max_tp_dbtp"] <= max_tp_dbtp
@@ -621,7 +635,7 @@ def _solve_cpsat_18m(
             continue
         for i in range(len(agg_rows)):
             if i not in spread_ok:
-                model.Add(xs[i] == 0)
+                model.add(xs[i] == 0)
 
         obj_terms = [
             round(
@@ -633,7 +647,7 @@ def _solve_cpsat_18m(
             * xs[i]
             for i, r in enumerate(agg_rows)
         ]
-        model.Maximize(sum(obj_terms))
+        model.maximize(sum(obj_terms))
 
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = 5.0

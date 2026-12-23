@@ -120,6 +120,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from pydantic import TypeAdapter, ValidationError
 from scipy.ndimage import minimum_filter1d
 from scipy.signal import butter, lfilter, resample_poly, sosfilt
 
@@ -574,7 +575,7 @@ def _rbj_peaking(
     alpha, a_lin, cw = math.sin(w0) / (2.0 * q), 10.0 ** (gain_db / 40.0), math.cos(w0)
     b = np.array([1.0 + alpha * a_lin, -2.0 * cw, 1.0 - alpha * a_lin])
     a = np.array([1.0 + alpha / a_lin, -2.0 * cw, 1.0 - alpha / a_lin])
-    return lfilter(b / a[0], a / a[0], x)
+    return np.asarray(lfilter(b / a[0], a / a[0], x), dtype=np.float64)
 
 
 def _rbj_high_shelf(
@@ -605,7 +606,7 @@ def _rbj_high_shelf(
             (a_lin + 1.0) - (a_lin - 1.0) * cw - sq_a,
         ]
     )
-    return lfilter(b / a[0], a / a[0], x)
+    return np.asarray(lfilter(b / a[0], a / a[0], x), dtype=np.float64)
 
 
 def _butterworth_allpass_2nd(x: np.ndarray, fs: int, fc: float) -> np.ndarray:
@@ -616,14 +617,16 @@ def _butterworth_allpass_2nd(x: np.ndarray, fs: int, fc: float) -> np.ndarray:
     a0 = 1.0 + alpha
     b = np.array([1.0 - alpha, -2.0 * cw, 1.0 + alpha], dtype=np.float64) / a0
     a = np.array([a0, -2.0 * cw, 1.0 - alpha], dtype=np.float64) / a0
-    return lfilter(b, a, x)
+    return np.asarray(lfilter(b, a, x), dtype=np.float64)
 
 
 def _lr4_split(x: np.ndarray, fs: int, fc: float) -> tuple[np.ndarray, np.ndarray]:
     """Split signal into in-phase low/high bands via cascaded 2nd-order Butterworth."""
     sos_lp = butter(2, fc / (0.5 * fs), btype="low", output="sos")
     sos_hp = butter(2, fc / (0.5 * fs), btype="high", output="sos")
-    return sosfilt(sos_lp, sosfilt(sos_lp, x)), sosfilt(sos_hp, sosfilt(sos_hp, x))
+    lo = np.asarray(sosfilt(sos_lp, sosfilt(sos_lp, x)), dtype=np.float64)
+    hi = np.asarray(sosfilt(sos_hp, sosfilt(sos_hp, x)), dtype=np.float64)
+    return lo, hi
 
 
 def _soft_knee_comp(
@@ -666,7 +669,7 @@ def integrated_lufs(x: np.ndarray, fs: int) -> float:
         Integrated loudness in LUFS, or `-math.inf` for silence.
     """
     b1, a1, b2, a2 = K_WEIGHT_TABLE[fs]
-    y = lfilter(b2, a2, lfilter(b1, a1, x))
+    y = np.asarray(lfilter(b2, a2, lfilter(b1, a1, x)), dtype=np.float64)
     blk, hop = round(0.4 * fs), round(0.1 * fs)
     if len(y) < blk:
         z_s = float(np.mean(y**2))
@@ -704,17 +707,20 @@ def _slot_dc_hpf_sub(
     cfg: OrchestrationConfig,
 ) -> np.ndarray:
     """Run Slot S1 (DC blocker + Butterworth HPF) and Slot S2 (subtractive bell)."""
-    sig = lfilter([1.0, -1.0], [1.0, -cfg.dc_pole_r], sig)
+    sig = np.asarray(lfilter([1.0, -1.0], [1.0, -cfg.dc_pole_r], sig), dtype=np.float64)
     w0 = 2.0 * math.pi * cfg.hpf_fc_hz / eff_fs
     cw, al = math.cos(w0), math.sin(w0) / (2.0 * HPF_Q_BUTTERWORTH)
-    sig = lfilter(
-        [
-            (1.0 + cw) / (2.0 * (1.0 + al)),
-            -(1.0 + cw) / (1.0 + al),
-            (1.0 + cw) / (2.0 * (1.0 + al)),
-        ],
-        [1.0, -2.0 * cw / (1.0 + al), (1.0 - al) / (1.0 + al)],
-        sig,
+    sig = np.asarray(
+        lfilter(
+            [
+                (1.0 + cw) / (2.0 * (1.0 + al)),
+                -(1.0 + cw) / (1.0 + al),
+                (1.0 + cw) / (2.0 * (1.0 + al)),
+            ],
+            [1.0, -2.0 * cw / (1.0 + al), (1.0 - al) / (1.0 + al)],
+            sig,
+        ),
+        dtype=np.float64,
     )
     return _rbj_peaking(
         sig, eff_fs, cfg.sub_fc_hz, q=cfg.sub_q, gain_db=cfg.sub_gain_db
@@ -780,7 +786,7 @@ def _slot_warming(
         )
     sh = resample_poly(sh_os, 1, cfg.sat_os_factor)[: len(core_b)]
     pole = math.exp(-2.0 * math.pi * cfg.f_dc_post_hz / eff_fs)
-    sh = lfilter([1.0, -1.0], [1.0, -pole], sh)
+    sh = np.asarray(lfilter([1.0, -1.0], [1.0, -pole], sh), dtype=np.float64)
     return lo_b + (1.0 - cfg.warm_wet_mix) * core_b + cfg.warm_wet_mix * sh + hi_b
 
 
@@ -1019,6 +1025,9 @@ def apply_pace_if_needed(x: np.ndarray, fs: int, pace: float) -> np.ndarray:
         return np.asarray(y, dtype=np.float64).reshape(-1)
 
 
+_MANIFEST_ROW_ADAPTER: TypeAdapter[dict[str, object]] = TypeAdapter(dict[str, object])
+
+
 def _sync_manifest(in_dir: Path, out_dir: Path) -> None:
     """Copy `manifest.jsonl` to `out_dir` with rewritten WAV paths if present."""
     src_manifest = in_dir / "manifest.jsonl"
@@ -1026,11 +1035,17 @@ def _sync_manifest(in_dir: Path, out_dir: Path) -> None:
         return
     dst_manifest = out_dir / "manifest.jsonl"
     out_lines: list[str] = []
-    for raw_line in src_manifest.read_text(encoding="utf-8").splitlines():
+    for line_no, raw_line in enumerate(
+        src_manifest.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         line = raw_line.strip()
         if not line:
             continue
-        row = json.loads(line)
+        try:
+            row = _MANIFEST_ROW_ADAPTER.validate_json(line)
+        except ValidationError as exc:
+            msg = f"{src_manifest}:{line_no}: {exc.errors()[0]['msg']}"
+            raise ValueError(msg) from exc
         for key in ("wav_path", "wav", "path"):
             if key in row:
                 fname = Path(str(row[key]).replace("\\", "/")).name
